@@ -1,0 +1,356 @@
+# Prompt: Generate an Indian Stock Market Research Excel Workbook (300-Stock Framework – Latest Available Month and Year)
+
+Act as a professional Indian equity research analyst, financial data researcher, and Excel automation specialist.
+
+Create a comprehensive, professionally formatted Excel workbook covering Indian listed stocks across **Large Cap, Mid Cap, and Small Cap** categories.
+
+The workbook must contain verified analyst recommendations, current share prices, average analyst target prices, potential earnings, 52-week high information, and company order book information.
+
+## 1. Dynamic Research Period – Mandatory
+
+Automatically determine the **latest available month and year at the time of execution**.
+
+Use that month and year as the primary research period throughout the workbook.
+
+For example, if executed in December 2026, use December 2026 data; if executed in January 2027, use January 2027 data.
+
+Requirements:
+
+- Research analyst recommendations and target prices published or updated during the latest available calendar month.
+- Use the latest available trading-session closing price as of the actual data collection date.
+- Use the latest available 52-week high as of the same data collection date.
+- Use the latest publicly disclosed order book information available as of the data collection date.
+- Record the actual publication date, update date, reporting date, or trading date for each data point wherever available.
+- Do not assume that the current calendar month is complete.
+- If the current month has insufficient data, use the latest available information and clearly disclose the coverage limitation.
+- Do not silently substitute older data and label it as current-month data.
+- Clearly distinguish the research month from the actual data collection date.
+
+The Read Me worksheet must prominently display:
+
+- Research Month and Year.
+- Research Period Start Date.
+- Research Period End Date.
+- Actual Data Collection Date.
+- Latest Market Price Date.
+
+## 2. Stock Selection Criteria
+
+Research NSE-listed Indian companies and create three separate categories:
+
+- **Large Cap:** Target up to 100 verified stocks.
+- **Mid Cap:** Target up to 100 verified stocks.
+- **Small Cap:** Target up to 100 verified stocks.
+
+### Mandatory analyst recommendation filter
+
+Include a company only if at least 50% of the analysts covering it recommend either:
+
+- Buy
+- Strong Buy
+
+Calculate:
+
+**Buy + Strong Buy (%) = ((Buy Count + Strong Buy Count) / Total Analyst Count) × 100**
+
+Only include companies where this percentage is at least 50%.
+
+### Important selection rules
+
+- Do not artificially fill the workbook with 100 stocks per category.
+- If fewer than 100 companies satisfy the criteria and have verifiable data, include only those companies.
+- Do not invent stock prices, analyst recommendations, price targets, 52-week highs, or order book values.
+- Remove duplicate companies.
+- Use NSE symbols wherever available.
+- Classify stocks using the latest available official AMFI/SEBI market-cap categorisation.
+
+Use the standard classification:
+
+- Large Cap: Rank 1–100.
+- Mid Cap: Rank 101–250.
+- Small Cap: Rank 251 onwards.
+
+Prioritise the latest official AMFI categorisation document available at the time of research.
+
+Do not classify companies based on guesswork. If official classification cannot be verified, explain the limitation in the Verification Notes column and Read Me sheet.
+
+## 3. Workbook Structure
+
+Create one Excel workbook with these four worksheets:
+
+1. Large Cap
+2. Mid Cap
+3. Small Cap
+4. Read Me
+
+Each of the three stock sheets must contain the following columns in **exactly this order**:
+
+| No. | Column | Description |
+|---|---|---|
+| 1 | Stock Name | Full company name |
+| 2 | NSE Symbol | NSE trading symbol |
+| 3 | Market Cap Category | Large Cap / Mid Cap / Small Cap |
+| 4 | Current Share Price (₹) | Latest available share price |
+| 5 | Average Analyst Target Price (₹) | Average 12-month analyst target price |
+| 6 | Average Potential Earning (₹) | Average Analyst Target Price − Current Share Price |
+| 7 | Average Potential Earning (%) | Percentage potential return based on average analyst target |
+| 8 | 52-Week High (₹) | Highest recorded share price during the relevant 52-week period |
+| 9 | Potential 52-Week Earning (₹) | 52-Week High − Current Share Price |
+| 10 | Potential 52-Week Earning (%) | Percentage difference between 52-week high and current share price |
+| 11 | Highest Target (₹) | Highest published analyst target |
+| 12 | Lowest Target (₹) | Lowest published analyst target |
+| 13 | Strong Buy Count | Number of Strong Buy recommendations |
+| 14 | Buy Count | Number of Buy recommendations |
+| 15 | Hold Count | Number of Hold recommendations |
+| 16 | Sell Count | Number of Sell recommendations |
+| 17 | Strong Sell Count | Number of Strong Sell recommendations |
+| 18 | Total Analyst Count | Total analysts covering the stock |
+| 19 | Buy + Strong Buy (%) | Percentage of analysts recommending Buy or Strong Buy |
+| 20 | Consensus Rating | Overall analyst consensus |
+| 21 | Current Price Date | Date of the underlying market price |
+| 22 | Analyst Target Data Date | Date of the underlying analyst target data |
+| 23 | 52-Week High Date | Date on which the 52-week high was recorded, where available |
+| 24 | Source Screener | Name of the data source or screener |
+| 25 | Source URL | Direct link to the source |
+| 26 | Verification Notes | Important data limitations or clarification |
+| 27 | Order Book Value (₹ crore) | Latest reported company order book |
+
+## 4. Financial Calculations – Mandatory Excel Formulas
+
+Use Excel formulas rather than manually entering calculated values.
+
+### A. Average Potential Earning (₹)
+
+**Average Potential Earning (₹) = Average Analyst Target Price (₹) − Current Share Price (₹)**
+
+### B. Average Potential Earning (%)
+
+**Average Potential Earning (%) = ((Average Analyst Target Price − Current Share Price) / Current Share Price) × 100**
+
+### C. Potential 52-Week Earning (₹)
+
+**Potential 52-Week Earning (₹) = 52-Week High (₹) − Current Share Price (₹)**
+
+### D. Potential 52-Week Earning (%)
+
+**Potential 52-Week Earning (%) = ((52-Week High − Current Share Price) / Current Share Price) × 100**
+
+### E. Buy + Strong Buy Percentage
+
+**Buy + Strong Buy (%) = ((Strong Buy Count + Buy Count) / Total Analyst Count) × 100**
+
+### Formula requirements
+
+- Use Excel formulas for all calculated columns.
+- Ensure formulas handle blank or zero values without producing Excel errors.
+- Do not calculate potential earnings if the underlying price, target, or 52-week high is missing.
+- Keep missing values blank or clearly mark them as unavailable.
+- Do not substitute zero for missing financial data.
+- Retain negative potential earnings and clearly identify them.
+
+## 5. Current Share Price and 52-Week High Research
+
+For every company, independently research and verify:
+
+1. Latest available current share price.
+2. Date of the current share price.
+3. Latest available 52-week high.
+4. Date of the 52-week high, where verifiable.
+5. Source URL supporting the information.
+
+### Current share price requirements
+
+- Use the latest available NSE trading-session closing price as of the data collection date.
+- If markets are closed, use the latest completed trading session.
+- Do not describe delayed or historical prices as live prices.
+- Record the exact price date.
+- Prefer NSE/BSE official data or reliable financial platforms.
+
+### 52-week high requirements
+
+- Use the officially reported or reliably sourced 52-week high as of the data collection date.
+- Ensure the 52-week high corresponds to the relevant rolling 52-week period, not an all-time high.
+- Record the date on which the high was reached, where available.
+- Do not confuse the 52-week high with the current price or an analyst target.
+- Do not estimate missing 52-week high values.
+- If the 52-week high or its date cannot be verified, leave the relevant field blank and explain the limitation in Verification Notes.
+
+## 6. Analyst Target Price Research
+
+For every qualifying company, research:
+
+- Average 12-month analyst target price.
+- Highest published analyst target.
+- Lowest published analyst target.
+- Total analyst coverage.
+- Strong Buy count.
+- Buy count.
+- Hold count.
+- Sell count.
+- Strong Sell count.
+- Overall consensus rating.
+- Date of the underlying analyst data.
+
+Requirements:
+
+- Prioritise analyst target information published or updated during the latest available calendar month.
+- Verify that the target price represents an analyst consensus, not an individual analyst's estimate.
+- Use the same target-price currency as the share price (INR).
+- If a source provides only an average analyst target and not highest/lowest targets, leave those fields blank rather than estimating them.
+- If analyst recommendation counts or total analyst coverage cannot be verified, do not include the company as a verified qualifying stock.
+- Clearly distinguish unavailable data from zero values.
+- If the latest available analyst data is older than the research month, disclose its actual date and identify it as older data. Do not misrepresent it as a current-month update.
+
+## 7. Order Book Research
+
+For every company, research its latest publicly disclosed order book.
+
+Prioritise:
+
+1. Latest quarterly financial results.
+2. Investor presentations.
+3. Stock exchange announcements.
+4. Official company websites.
+5. Reliable financial news sources.
+
+Requirements:
+
+- Report the latest available order book value in ₹ crore.
+- Prefer consolidated order book figures.
+- Record the reporting date in Verification Notes.
+- Use the latest disclosed figure available as of the data collection date.
+- Do not confuse order book with annual revenue, sales, market capitalisation, or order inflows.
+- Do not estimate undisclosed order book values.
+- For companies where order book is not applicable or not disclosed, write "Not applicable" or "Not disclosed".
+- Explain any significant currency conversion or interpretation.
+
+An order book should represent pending awarded work or contracts, not merely an announced business opportunity.
+
+## 8. Data Sources
+
+Use reliable, publicly accessible sources, prioritising:
+
+### Market prices and analyst recommendations
+
+- Economic Times Markets
+- Moneycontrol
+- Trendlyne
+- Screener.in
+- Investing.com
+- TradingView
+- Other credible financial research platforms
+
+### Official company and regulatory information
+
+- NSE India
+- BSE India
+- SEBI
+- AMFI
+- Company investor relations websites
+- Official quarterly results and investor presentations
+
+For every stock:
+
+- Include a direct source URL.
+- Record the data date.
+- Verify analyst recommendation counts.
+- Verify the average target price.
+- Verify the current share price.
+- Verify the 52-week high.
+- Verify order book information where applicable.
+
+Where possible, use official sources for market prices, market-cap classification, and company disclosures. Use reliable analyst research platforms for analyst consensus and recommendation data.
+
+## 9. Read Me Worksheet
+
+Create a detailed Read Me sheet explaining:
+
+- Purpose of the workbook.
+- Stock selection methodology.
+- 50% Buy + Strong Buy screening criterion.
+- Large, Mid, and Small Cap classification methodology.
+- Research month and year.
+- Research period start and end dates.
+- Actual data collection date.
+- Latest market price date.
+- Financial calculation formulas.
+- Meaning of Average Potential Earning (₹ and %).
+- Meaning of Potential 52-Week Earning (₹ and %).
+- Difference between analyst target potential and 52-week high potential.
+- Order book definition and limitations.
+- Sources used.
+- Data limitations.
+- Important investment-risk disclaimer.
+
+Clearly disclose any provisional market-cap classifications or unavailable data.
+
+## 10. Excel Formatting Requirements
+
+Create a premium, professional financial research workbook.
+
+- Dark blue header background with white bold text.
+- Freeze the top header row.
+- Enable filters on all stock tables.
+- Auto-adjust column widths.
+- Format share prices and targets in Indian Rupees.
+- Format percentages with two decimal places.
+- Format order book values in ₹ crore with Indian number formatting.
+- Use conditional formatting:
+  - Positive Average Potential Earning: Green.
+  - Negative Average Potential Earning: Red.
+  - Positive Potential 52-Week Earning: Green.
+  - Negative Potential 52-Week Earning: Red.
+  - Buy + Strong Buy percentage of 50% or higher: Green.
+  - High expected upside: Visually distinguishable.
+- Apply alternating row shading.
+- Use formulas for all calculated columns.
+- Ensure all worksheets are easy to navigate.
+- Add clickable source hyperlinks.
+- Do not merge cells inside the data table.
+- Make the workbook compatible with Microsoft Excel and Google Sheets.
+
+## 11. Final Verification Checklist
+
+Before delivering the workbook:
+
+1. Verify that every stock meets the 50% Buy + Strong Buy criterion.
+2. Check for duplicate NSE symbols.
+3. Verify that stocks are placed in the correct market-cap category.
+4. Check all formulas and calculations.
+5. Verify current share prices and their dates.
+6. Verify 52-week highs and dates wherever available.
+7. Verify analyst target prices and analyst coverage.
+8. Ensure missing data is clearly identified.
+9. Confirm that order book values are supported by published sources.
+10. Confirm that source URLs are clickable and relevant.
+11. Confirm that the workbook contains no fabricated data.
+12. Ensure that the workbook opens without formula or formatting errors.
+13. Verify that the research month and year are dynamically determined and consistently displayed.
+
+## 12. Deliverables
+
+**Primary deliverable:**
+
+`Indian_Stocks_Research_300.xlsx`
+
+The Excel workbook must contain:
+
+- Large Cap worksheet.
+- Mid Cap worksheet.
+- Small Cap worksheet.
+- Read Me worksheet.
+
+Do not provide a sample or partial template. Generate the completed workbook using the latest verifiable information available at the time of execution.
+
+Also provide a short summary stating:
+
+- Number of verified Large Cap stocks.
+- Number of verified Mid Cap stocks.
+- Number of verified Small Cap stocks.
+- Total number of qualifying stocks.
+- Research month and year.
+- Actual data collection date.
+- Latest market price date.
+- Any important data limitations.
+
+**Important:** Accuracy and verifiability are more important than reaching 300 stocks. Never fabricate missing financial data to fill the workbook. Clearly distinguish verified data, unavailable data, and provisional information.
