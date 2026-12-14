@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,9 @@
     (function () {
       try {
         const saved = localStorage.getItem('equity_visualizer_theme');
-        if (saved === 'dark') {
+        if (saved === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}
@@ -130,7 +132,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="themeToggleBtn" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark mode" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+        <button id="themeToggleBtn" type="button" aria-label="Switch to light mode" aria-pressed="true" title="Toggle light / dark mode" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
           <span class="inline-flex items-center gap-1.5 dark:hidden">
             <i data-lucide="moon" class="h-3.5 w-3.5 text-indigo-600"></i>
             <span class="hidden sm:inline">Dark</span>
@@ -172,8 +174,8 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Upload Your Stock Research Excel File (.xlsx / .xls / .csv)</h2>
-              <span id="activeFileBadge" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">
-                Sample loaded
+              <span id="activeFileBadge" class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Waiting for upload
               </span>
             </div>
             <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -1283,6 +1285,7 @@
             <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="avgUpsidePct">Upside ${sortIndicator("avgUpsidePct")}</button></th>
             <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="peakPriceTarget">Peak Target ${sortIndicator("peakPriceTarget")}</button></th>
             <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="peakTargetGainAmt">Peak Gain ${sortIndicator("peakTargetGainAmt")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="peakTargetGainPct">Peak Gain % ${sortIndicator("peakTargetGainPct")}</button></th>
             <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="earn52wPct">52W High ${sortIndicator("earn52wPct")}</button></th>
             <th class="px-3.5 py-3 min-w-[195px]">Price &amp; Target Chart</th>
             <th class="px-3.5 py-3 min-w-[170px]"><button type="button" class="sort-btn" data-sort="buyStrongBuyPct">Analyst Chart ${sortIndicator("buyStrongBuyPct")}</button></th>
@@ -1316,10 +1319,10 @@
             <td class="px-3.5 py-3 text-right font-mono font-semibold text-purple-700 dark:text-purple-300 whitespace-nowrap">${fmtCurrency(s.peakPriceTarget)}</td>
             <td class="px-3.5 py-3 text-right whitespace-nowrap">
               ${s.peakTargetGainAmt !== null
-                ? `<div class="font-mono font-medium ${(s.peakTargetGainAmt ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtSignedCurrency(s.peakTargetGainAmt)}</div>
-                   <div class="mt-0.5">${upsideBadgeHtml(s.peakTargetGainPct)}</div>`
+                ? `<span class="font-mono font-medium ${(s.peakTargetGainAmt ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtSignedCurrency(s.peakTargetGainAmt)}</span>`
                 : `<span class="text-slate-400">—</span>`}
             </td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">${upsideBadgeHtml(s.peakTargetGainPct)}</td>
             <td class="px-3.5 py-3 text-right whitespace-nowrap">
               <div class="font-mono text-slate-700 dark:text-slate-300">${fmtCurrency(s.high52w)}</div>
               <div class="text-[10px] ${(s.earn52wPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.earn52wPct)}</div>
@@ -1806,8 +1809,11 @@
         if (e.key === "Escape") closeStockModal();
       });
 
-      // Initial load of embedded sample workbook
-      loadWorkbookData(SAMPLE_WORKBOOK.fileName, SAMPLE_WORKBOOK.sheets, SAMPLE_WORKBOOK.readMe, true);
+      // Start cleared by default; user can upload an Excel file or click Load Sample
+      loadWorkbookData("No file loaded", {}, [], false);
+      document.getElementById("activeFileBadge").textContent = "Waiting for upload";
+      document.getElementById("activeFileBadge").className = "inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+      document.getElementById("workbookSubtitle").textContent = "Large Cap, Mid Cap & Small Cap Stock Screener with Per-Row Charts";
     });
   </script>
 </body>
