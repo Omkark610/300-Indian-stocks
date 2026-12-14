@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Research Excel Visualizer — Large, Mid &amp; Small Cap</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+    (function () {
+      try {
+        const saved = localStorage.getItem('equity_visualizer_theme');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    html.dark .table-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    html.dark .table-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    html.dark .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+    html.dark .dropzone-active {
+      border-color: #818cf8 !important;
+      background-color: rgba(49, 46, 129, 0.35) !important;
+    }
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sort-btn:hover {
+      color: #4f46e5;
+    }
+    html.dark .sort-btn:hover {
+      color: #818cf8;
+    }
+    /* Custom floating tooltip for inline SVG row charts */
+    #svgTooltip {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+  </style>
+
+    <!-- Google AdSense -->
+    <meta name="google-adsense-account" content="ca-pub-7963880628277539">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7963880628277539" crossorigin="anonymous"></script>
+
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PGR4Y0TVNP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-PGR4Y0TVNP');
+    </script>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 dark:selection:bg-indigo-900 dark:selection:text-indigo-100">
+
+  <!-- Floating Tooltip for Inline Row Charts -->
+  <div id="svgTooltip" class="rounded-lg bg-slate-900/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-sm max-w-xs border border-slate-700/60"></div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/90">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+          <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg">
+            Equity Research Excel Visualizer
+          </h1>
+          <p id="workbookSubtitle" class="truncate text-xs text-slate-500 dark:text-slate-400">
+            Large Cap, Mid Cap &amp; Small Cap Stock Screener with Per-Row Charts
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="themeToggleBtn" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark mode" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <span class="inline-flex items-center gap-1.5 dark:hidden">
+            <i data-lucide="moon" class="h-3.5 w-3.5 text-indigo-600"></i>
+            <span class="hidden sm:inline">Dark</span>
+          </span>
+          <span class="hidden items-center gap-1.5 dark:inline-flex">
+            <i data-lucide="sun" class="h-3.5 w-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">Light</span>
+          </span>
+        </button>
+        <label for="excelFileInput" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]">
+          <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+          <span>Upload Excel</span>
+        </label>
+        <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <i data-lucide="database" class="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400"></i>
+          <span class="hidden sm:inline">Load Sample</span>
+        </button>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <i data-lucide="download" class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+        <button id="clearDataBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-300">
+          <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+          <span class="hidden md:inline">Clear</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
+
+    <!-- Excel File Upload Dropzone -->
+    <section id="uploadSection" class="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 transition-all dark:border-slate-700 dark:bg-slate-900 sm:p-5">
+      <div class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+        <div class="flex items-start gap-3.5">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <i data-lucide="file-spreadsheet" class="h-6 w-6"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Upload Your Stock Research Excel File (.xlsx / .xls / .csv)</h2>
+              <span id="activeFileBadge" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">
+                Sample loaded
+              </span>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Drag &amp; drop your workbook here or pick a file to parse <strong>Large Cap</strong>, <strong>Mid Cap</strong>, <strong>Small Cap</strong>, and <strong>Read Me</strong> sheets with per-row target &amp; consensus charts.
+            </p>
+          </div>
+        </div>
+        <div class="flex w-full shrink-0 items-center gap-2 md:w-auto">
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300 dark:file:bg-indigo-950/80 dark:file:text-indigo-300 dark:hover:file:bg-indigo-900/80 md:w-auto" />
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section id="kpiSection" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Stocks Displayed</span>
+          <span class="rounded-lg bg-indigo-50 p-1.5 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"><i data-lucide="layers" class="h-4 w-4"></i></span>
+        </div>
+        <div id="kpiTotalStocks" class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">0</div>
+        <div id="kpiCapBreakdown" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Upload a workbook to view breakdown</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg Target Upside</span>
+          <span class="rounded-lg bg-emerald-50 p-1.5 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400"><i data-lucide="trending-up" class="h-4 w-4"></i></span>
+        </div>
+        <div id="kpiAvgUpside" class="mt-2 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">—</div>
+        <div id="kpiAvg52W" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Avg 52W High Room: —</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg Buy + Strong Buy</span>
+          <span class="rounded-lg bg-violet-50 p-1.5 text-violet-600 dark:bg-violet-950/70 dark:text-violet-400"><i data-lucide="award" class="h-4 w-4"></i></span>
+        </div>
+        <div id="kpiAvgConsensus" class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">—</div>
+        <div id="kpiStrongBuyCount" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Strong Buy Rated: —</div>
+      </div>
+
+      <div id="kpiTopCard" class="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-300 hover:shadow dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/60">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Highest Upside Stock</span>
+          <span class="rounded-lg bg-amber-50 p-1.5 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400"><i data-lucide="sparkles" class="h-4 w-4"></i></span>
+        </div>
+        <div id="kpiTopStock" class="mt-2 truncate text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">—</div>
+        <div id="kpiTopStockSub" class="mt-1 truncate text-xs text-emerald-600 dark:text-emerald-400 font-medium">Click to inspect charts</div>
+      </div>
+    </section>
+
+    <!-- Portfolio Overview Charts (Collapsible) -->
+    <section id="overviewChartsSection" class="rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800 sm:px-5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pie-chart" class="h-4 w-4 text-indigo-600 dark:text-indigo-400"></i>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Portfolio Visual Overview</h2>
+          <span id="overviewScopeLabel" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Filtered View</span>
+        </div>
+        <button id="toggleOverviewBtn" type="button" class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <span id="toggleOverviewText">Hide Charts</span>
+          <i data-lucide="chevron-up" id="toggleOverviewIcon" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div id="overviewChartsBody" class="grid grid-cols-1 gap-5 p-4 sm:p-5 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top 12 Stocks by Analyst Target Upside (%) vs 52W High Potential (%)</h3>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="topUpsideChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Market Cap &amp; Consensus Rating Breakdown</h3>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="capConsensusChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Tabs & Filter Controls -->
+    <section class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden transition-colors dark:border-slate-800 dark:bg-slate-900">
+      <!-- Tabs Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 pt-3 dark:border-slate-800 dark:bg-slate-950/50 sm:px-5">
+        <div id="categoryTabs" class="flex flex-wrap items-center gap-1" role="tablist"></div>
+        <div class="pb-2.5 flex items-center gap-1.5">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">Columns:</span>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">
+            <button id="viewCompactBtn" type="button" class="rounded-md px-2.5 py-1 font-medium transition bg-indigo-600 text-white">Visual</button>
+            <button id="viewAllColsBtn" type="button" class="rounded-md px-2.5 py-1 font-medium transition text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100">All Columns</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Bar (hidden on Read Me tab) -->
+      <div id="filterToolbar" class="flex flex-wrap items-center gap-2.5 border-b border-slate-200/80 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-5">
+        <div class="relative flex-1 min-w-[200px]">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+          <input id="searchInput" type="text" placeholder="Search stock name, NSE symbol, screener, notes..." class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800" />
+        </div>
+
+        <select id="ratingFilter" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <option value="ALL">All Ratings</option>
+        </select>
+
+        <select id="consensusFilter" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <option value="0">Buy+SB: Any</option>
+          <option value="0.7">Buy+SB ≥ 70%</option>
+          <option value="0.8">Buy+SB ≥ 80%</option>
+          <option value="0.9">Buy+SB ≥ 90%</option>
+          <option value="1">Buy+SB = 100%</option>
+        </select>
+
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 select-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <input id="orderBookOnlyToggle" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700" />
+          <span>Order Book Only</span>
+        </label>
+
+        <select id="pageSizeSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <option value="ALL" selected>Show All</option>
+          <option value="25">25 / page</option>
+          <option value="50">50 / page</option>
+          <option value="100">100 / page</option>
+        </select>
+
+        <button id="resetFiltersBtn" type="button" class="rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100">
+          Reset
+        </button>
+      </div>
+
+      <!-- Inline Row Chart Legend Bar -->
+      <div id="chartLegendBar" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-4 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400 sm:px-5">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">Row Price Chart:</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span> Current</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rotate-45 bg-emerald-500 inline-block"></span> Avg Target</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2.5 w-0.5 bg-amber-500 inline-block"></span> 52W High</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2.5 w-0.5 bg-purple-500 inline-block"></span> Peak Target</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-4 rounded bg-slate-300 dark:bg-slate-600 inline-block"></span> Low–High Target</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">Analyst Bar:</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-emerald-600"></span> Strong Buy</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-emerald-400"></span> Buy</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-amber-400"></span> Hold</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-orange-400"></span> Sell</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-rose-500"></span> Strong Sell</span>
+        </div>
+      </div>
+
+      <!-- Stocks Table Container -->
+      <div id="tableContainer" class="table-scroll overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
+          <thead id="tableHead" class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/70 dark:text-slate-400"></thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900"></tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden flex-col items-center justify-center px-6 py-16 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+          <i data-lucide="file-spreadsheet" class="h-7 w-7"></i>
+        </div>
+        <h3 id="emptyStateTitle" class="mt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">No stocks to display</h3>
+        <p id="emptyStateDesc" class="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+          Upload an Excel workbook (.xlsx) using the file input above or load the attached sample workbook.
+        </p>
+        <div class="mt-4 flex items-center gap-2">
+          <label for="excelFileInput" class="cursor-pointer rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Upload Excel File</label>
+          <button id="emptyLoadSampleBtn" type="button" class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Load Sample Workbook</button>
+        </div>
+      </div>
+
+      <!-- Read Me / Methodology View -->
+      <div id="readMeContainer" class="hidden p-5 sm:p-6 space-y-4"></div>
+
+      <!-- Pagination Footer -->
+      <div id="paginationFooter" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400 sm:px-5">
+        <div id="rowCountSummary">Showing 0 stocks</div>
+        <div id="paginationControls" class="flex items-center gap-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Stock Row Deep-Dive Modal (with Interactive Chart.js Charts) -->
+  <div id="stockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 backdrop-blur-xs dark:bg-slate-950/75 sm:p-6" role="dialog" aria-modal="true">
+    <div class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-5 py-4 dark:border-slate-800 dark:bg-slate-950/60">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="modalStockName" class="truncate text-lg font-bold text-slate-900 dark:text-slate-100">Stock Name</h2>
+            <span id="modalSymbolBadge" class="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white dark:bg-indigo-600">SYMBOL</span>
+            <span id="modalCapBadge" class="rounded-full px-2.5 py-0.5 text-xs font-medium">Cap</span>
+            <span id="modalRatingBadge" class="rounded-full px-2.5 py-0.5 text-xs font-semibold">Rating</span>
+          </div>
+          <div id="modalSubtitle" class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400"></div>
+        </div>
+        <button id="closeModalBtn" type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label="Close modal">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="table-scroll flex-1 space-y-5 overflow-y-auto p-5">
+        <!-- 5 Mini KPIs -->
+        <div id="modalKpiGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"></div>
+
+        <!-- 2 Interactive Chart.js Charts for this Row -->
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/40 md:col-span-7">
+            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Price vs. Analyst Targets &amp; 52-Week High</h3>
+            <div class="relative h-56 w-full">
+              <canvas id="modalPriceChart"></canvas>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/40 md:col-span-5">
+            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Analyst Consensus Breakdown</h3>
+            <div class="relative h-56 w-full">
+              <canvas id="modalAnalystChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verification Notes -->
+        <div id="modalNotesBox" class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/40">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">Verification Notes</h3>
+          <p id="modalNotesText" class="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300"></p>
+        </div>
+
+        <!-- Complete Row Data Grid -->
+        <div>
+          <h3 class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">All Excel Columns for This Stock</h3>
+          <div id="modalAllFields" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Embedded sample workbook extracted verbatim from Indian_Stocks_Research_300.xlsx
+    const SAMPLE_WORKBOOK = {"fileName":"Indian_Stocks_Research_300.xlsx","sheets":{"Large Cap":[{"Stock Name":"Polycab India Ltd","NSE Symbol":"POLYCAB","Market Cap Category":"Large Cap","Current Share Price (₹)":7428,"Average Analyst Target Price (₹)":9798.13,"Average Potential Earning (₹)":2370.13,"Average Potential Earning (%)":0.319081,"52-Week High (₹)":10126,"Potential 52-Week Earning (₹)":2698,"Potential 52-Week Earning (%)":0.36322,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":18,"Buy Count":9,"Hold Count":2,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":30,"Buy + Strong Buy (%)":0.9,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/139599/POLYCAB/polycab-india-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 27/30 (90.00%) Buy+Strong Buy on Trendlyne. Consolidated order book not disclosed (short-cycle W&C); Q2 FY27 call disclosed EPC segment order book of ₹9,000–10,000 Cr.","Order Book Value (₹ crore)":"Not disclosed","Peak Price Target":8469,"Peak Target Gain":1041,"Peak Target Gain %":0.140145},{"Stock Name":"NTPC Ltd","NSE Symbol":"NTPC","Market Cap Category":"Large Cap","Current Share Price (₹)":318.2,"Average Analyst Target Price (₹)":418,"Average Potential Earning (₹)":99.8,"Average Potential Earning (%)":0.313639,"52-Week High (₹)":414.4,"Potential 52-Week Earning (₹)":96.2,"Potential 52-Week Earning (%)":0.302326,"Highest Target (₹)":485,"Lowest Target (₹)":355,"Strong Buy Count":21,"Buy Count":6,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":28,"Buy + Strong Buy (%)":0.964286,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne / Investing.com","Source URL":"https://trendlyne.com/equity/959/NTPC/ntpc-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 27/28 (96.43%) Buy+Strong Buy on Trendlyne; high/low targets cross-verified on Investing.com. Integrated power utility (reports MW capacity rather than EPC order book).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":406.09,"Peak Target Gain":87.89,"Peak Target Gain %":0.27621},{"Stock Name":"Reliance Industries Ltd","NSE Symbol":"RELIANCE","Market Cap Category":"Large Cap","Current Share Price (₹)":1284.7,"Average Analyst Target Price (₹)":1608,"Average Potential Earning (₹)":323.3,"Average Potential Earning (%)":0.251654,"52-Week High (₹)":1611.8,"Potential 52-Week Earning (₹)":327.1,"Potential 52-Week Earning (%)":0.254612,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":18,"Buy Count":7,"Hold Count":3,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":28,"Buy + Strong Buy (%)":0.892857,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1127/RELIANCE/reliance-industries-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 25/28 (89.29%) Buy+Strong Buy consensus from Trendlyne; high/low targets not publicly shown on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1401.7,"Peak Target Gain":117,"Peak Target Gain %":0.091072},{"Stock Name":"SBI Life Insurance Company Ltd","NSE Symbol":"SBILIFE","Market Cap Category":"Large Cap","Current Share Price (₹)":1787,"Average Analyst Target Price (₹)":2235,"Average Potential Earning (₹)":448,"Average Potential Earning (%)":0.250699,"52-Week High (₹)":2132,"Potential 52-Week Earning (₹)":345,"Potential 52-Week Earning (%)":0.193061,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":29,"Buy Count":4,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":34,"Buy + Strong Buy (%)":0.970588,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/60957/SBILIFE/sbi-life-insurance-company-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 33/34 (97.06%) Buy+Strong Buy on Trendlyne; avg target ₹2,235.00 across 35 target analysts.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1915.5,"Peak Target Gain":128.5,"Peak Target Gain %":0.071908},{"Stock Name":"CG Power and Industrial Solutions Ltd","NSE Symbol":"CGPOWER","Market Cap Category":"Large Cap","Current Share Price (₹)":785.1,"Average Analyst Target Price (₹)":965.3,"Average Potential Earning (₹)":180.2,"Average Potential Earning (%)":0.229525,"52-Week High (₹)":980.9,"Potential 52-Week Earning (₹)":195.8,"Potential 52-Week Earning (%)":0.249395,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":11,"Buy Count":4,"Hold Count":2,"Sell Count":1,"Strong Sell Count":2,"Total Analyst Count":20,"Buy + Strong Buy (%)":0.75,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/293/CGPOWER/cg-power-and-industrial-solutions-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 15/20 (75.00%) Buy+Strong Buy on Trendlyne. Consolidated unexecuted order backlog ₹23,646 Cr as of 2026-09-30 (Q2 FY27 press release Oct 23, 2026).","Order Book Value (₹ crore)":23646,"Peak Price Target":980.9,"Peak Target Gain":195.8,"Peak Target Gain %":0.249395},{"Stock Name":"Bharat Electronics Ltd","NSE Symbol":"BEL","Market Cap Category":"Large Cap","Current Share Price (₹)":421,"Average Analyst Target Price (₹)":496.78,"Average Potential Earning (₹)":75.78,"Average Potential Earning (%)":0.18,"52-Week High (₹)":473.45,"Potential 52-Week Earning (₹)":52.45,"Potential 52-Week Earning (%)":0.124584,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":25,"Buy Count":6,"Hold Count":0,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":32,"Buy + Strong Buy (%)":0.96875,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/175/BEL/bharat-electronics-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 31/32 (96.88%) Buy+Strong Buy on Trendlyne. Order book ₹68,717 Cr as of 2026-10-01 (Q2 FY27 press release Oct 30, 2026), with subsequent incremental orders announced Oct–Dec 2026.","Order Book Value (₹ crore)":68717,"Peak Price Target":429.6,"Peak Target Gain":8.6,"Peak Target Gain %":0.020428},{"Stock Name":"Bharti Airtel Ltd","NSE Symbol":"BHARTIARTL","Market Cap Category":"Large Cap","Current Share Price (₹)":2024,"Average Analyst Target Price (₹)":2381.16,"Average Potential Earning (₹)":357.16,"Average Potential Earning (%)":0.176462,"52-Week High (₹)":2172.9,"Potential 52-Week Earning (₹)":148.9,"Potential 52-Week Earning (%)":0.073567,"Highest Target (₹)":2765,"Lowest Target (₹)":1785,"Strong Buy Count":15,"Buy Count":14,"Hold Count":1,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":32,"Buy + Strong Buy (%)":0.90625,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-04","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/bhartiartl/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 29/32 (90.63%) Buy+Strong Buy consensus verified on Sharpely (updated 2026-12-04).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2172.9,"Peak Target Gain":148.9,"Peak Target Gain %":0.073567},{"Stock Name":"Power Grid Corporation of India Ltd","NSE Symbol":"POWERGRID","Market Cap Category":"Large Cap","Current Share Price (₹)":265.45,"Average Analyst Target Price (₹)":311.24,"Average Potential Earning (₹)":45.79,"Average Potential Earning (%)":0.1725,"52-Week High (₹)":324.95,"Potential 52-Week Earning (₹)":59.5,"Potential 52-Week Earning (%)":0.224148,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":13,"Buy Count":4,"Hold Count":6,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.68,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1057/POWERGRID/power-grid-corporation-of-india-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 17/25 (68.00%) Buy+Strong Buy on Trendlyne. Works-in-hand / order book ₹2,20,000 Cr as of 2026-09-30 (Q2 FY27 earnings call).","Order Book Value (₹ crore)":220000,"Peak Price Target":283,"Peak Target Gain":17.55,"Peak Target Gain %":0.066114},{"Stock Name":"Coal India Limited","NSE Symbol":"COALINDIA","Market Cap Category":"Large Cap","Current Share Price (₹)":389.55,"Average Analyst Target Price (₹)":455.36,"Average Potential Earning (₹)":65.81,"Average Potential Earning (%)":0.168939,"52-Week High (₹)":491.25,"Potential 52-Week Earning (₹)":101.7,"Potential 52-Week Earning (%)":0.26107,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":8,"Buy Count":8,"Hold Count":5,"Sell Count":1,"Strong Sell Count":1,"Total Analyst Count":23,"Buy + Strong Buy (%)":0.695652,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/275/COALINDIA/coal-india-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 16/23 (69.57%) Buy+Strong Buy on Trendlyne; avg target ₹455.36 across 22 target analysts.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":466.69,"Peak Target Gain":77.14,"Peak Target Gain %":0.198023},{"Stock Name":"Adani Ports and Special Economic Zone Ltd","NSE Symbol":"ADANIPORTS","Market Cap Category":"Large Cap","Current Share Price (₹)":1872.6,"Average Analyst Target Price (₹)":2174.88,"Average Potential Earning (₹)":302.28,"Average Potential Earning (%)":0.161423,"52-Week High (₹)":1979,"Potential 52-Week Earning (₹)":106.4,"Potential 52-Week Earning (%)":0.056819,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":21,"Buy Count":3,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":24,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/27/ADANIPORTS/adani-ports-special-economic-zone-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 24/24 (100.00%) Buy+Strong Buy on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1979,"Peak Target Gain":106.4,"Peak Target Gain %":0.056819},{"Stock Name":"Mahindra And Mahindra Ltd","NSE Symbol":"M&M","Market Cap Category":"Large Cap","Current Share Price (₹)":3480,"Average Analyst Target Price (₹)":3998.63,"Average Potential Earning (₹)":518.63,"Average Potential Earning (%)":0.149032,"52-Week High (₹)":3839.9,"Potential 52-Week Earning (₹)":359.9,"Potential 52-Week Earning (%)":0.10342,"Highest Target (₹)":4650,"Lowest Target (₹)":3224,"Strong Buy Count":27,"Buy Count":6,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":35,"Buy + Strong Buy (%)":0.942857,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne / Investing.com","Source URL":"https://trendlyne.com/equity/807/M%26M/mahindra-mahindra-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 33/35 (94.29%) Buy+Strong Buy on Trendlyne; high/low targets cross-verified on Investing.com.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":3570,"Peak Target Gain":90,"Peak Target Gain %":0.025862},{"Stock Name":"HDFC Bank Ltd","NSE Symbol":"HDFCBANK","Market Cap Category":"Large Cap","Current Share Price (₹)":867.65,"Average Analyst Target Price (₹)":967.15,"Average Potential Earning (₹)":99.5,"Average Potential Earning (%)":0.114678,"52-Week High (₹)":1006.4,"Potential 52-Week Earning (₹)":138.75,"Potential 52-Week Earning (%)":0.159915,"Highest Target (₹)":1270,"Lowest Target (₹)":830,"Strong Buy Count":22,"Buy Count":15,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":39,"Buy + Strong Buy (%)":0.948718,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/hdfcbank/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 37/39 (94.87%) Buy+Strong Buy consensus verified on Sharpely (median target ₹950.00).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":879.9,"Peak Target Gain":12.25,"Peak Target Gain %":0.014119},{"Stock Name":"UltraTech Cement Ltd","NSE Symbol":"ULTRACEMCO","Market Cap Category":"Large Cap","Current Share Price (₹)":12200,"Average Analyst Target Price (₹)":13535.69,"Average Potential Earning (₹)":1335.69,"Average Potential Earning (%)":0.109483,"52-Week High (₹)":13110,"Potential 52-Week Earning (₹)":910,"Potential 52-Week Earning (%)":0.07459,"Highest Target (₹)":15230,"Lowest Target (₹)":8900,"Strong Buy Count":19,"Buy Count":12,"Hold Count":3,"Sell Count":1,"Strong Sell Count":1,"Total Analyst Count":36,"Buy + Strong Buy (%)":0.861111,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/ultracemco/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 31/36 (86.11%) Buy+Strong Buy verified on Sharpely (median target ₹13,854.00).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":12988,"Peak Target Gain":788,"Peak Target Gain %":0.06459},{"Stock Name":"Axis Bank Ltd","NSE Symbol":"AXISBANK","Market Cap Category":"Large Cap","Current Share Price (₹)":1467.5,"Average Analyst Target Price (₹)":1607.58,"Average Potential Earning (₹)":140.08,"Average Potential Earning (%)":0.095455,"52-Week High (₹)":1481,"Potential 52-Week Earning (₹)":13.5,"Potential 52-Week Earning (%)":0.009199,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":32,"Buy Count":7,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":40,"Buy + Strong Buy (%)":0.975,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":"2026-12-14","Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/140/AXISBANK/axis-bank-ltd/","Verification Notes":"Close (2026-12-11) & 52W high ₹1,481.00 (hit intraday 2026-12-14) verified. 39/40 (97.50%) Buy+Strong Buy on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1481,"Peak Target Gain":13.5,"Peak Target Gain %":0.009199},{"Stock Name":"Sun Pharmaceutical Industries Ltd","NSE Symbol":"SUNPHARMA","Market Cap Category":"Large Cap","Current Share Price (₹)":1927,"Average Analyst Target Price (₹)":2107.94,"Average Potential Earning (₹)":180.94,"Average Potential Earning (%)":0.093897,"52-Week High (₹)":2046.9,"Potential 52-Week Earning (₹)":119.9,"Potential 52-Week Earning (%)":0.062221,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":20,"Buy Count":9,"Hold Count":1,"Sell Count":3,"Strong Sell Count":1,"Total Analyst Count":34,"Buy + Strong Buy (%)":0.852941,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1316/SUNPHARMA/sun-pharmaceutical-industries-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 29/34 (85.29%) Buy+Strong Buy on Trendlyne; avg target ₹2,107.94 across 33 target analysts; high/low not shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1995.8,"Peak Target Gain":68.8,"Peak Target Gain %":0.035703},{"Stock Name":"Larsen and Toubro Ltd","NSE Symbol":"LT","Market Cap Category":"Large Cap","Current Share Price (₹)":4163.5,"Average Analyst Target Price (₹)":4538.57,"Average Potential Earning (₹)":375.07,"Average Potential Earning (%)":0.090085,"52-Week High (₹)":4440,"Potential 52-Week Earning (₹)":276.5,"Potential 52-Week Earning (%)":0.06641,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":22,"Buy Count":2,"Hold Count":3,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":28,"Buy + Strong Buy (%)":0.857143,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/800/LT/larsen-toubro-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 24/28 (85.71%) Buy+Strong Buy on Trendlyne. Consolidated order book ₹8,53,514 Cr as of 2026-09-30 (Q2 FY27, 54% international).","Order Book Value (₹ crore)":853514,"Peak Price Target":4259,"Peak Target Gain":95.5,"Peak Target Gain %":0.022937},{"Stock Name":"Cholamandalam Investment and Fin Co Ltd","NSE Symbol":"CHOLAFIN","Market Cap Category":"Large Cap","Current Share Price (₹)":1782.7,"Average Analyst Target Price (₹)":1937.56,"Average Potential Earning (₹)":154.86,"Average Potential Earning (%)":0.086868,"52-Week High (₹)":1952.5,"Potential 52-Week Earning (₹)":169.8,"Potential 52-Week Earning (%)":0.095249,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":24,"Buy Count":4,"Hold Count":4,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":32,"Buy + Strong Buy (%)":0.875,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/262/CHOLAFIN/cholamandalam-investment-finance-company-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 28/32 (87.50%) Buy+Strong Buy on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1902.5,"Peak Target Gain":119.8,"Peak Target Gain %":0.067201},{"Stock Name":"State Bank of India","NSE Symbol":"SBIN","Market Cap Category":"Large Cap","Current Share Price (₹)":1141,"Average Analyst Target Price (₹)":1235.14,"Average Potential Earning (₹)":94.14,"Average Potential Earning (%)":0.082507,"52-Week High (₹)":1234.7,"Potential 52-Week Earning (₹)":93.7,"Potential 52-Week Earning (%)":0.082121,"Highest Target (₹)":1350,"Lowest Target (₹)":1030,"Strong Buy Count":20,"Buy Count":12,"Hold Count":6,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":38,"Buy + Strong Buy (%)":0.842105,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/sbin/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 32/38 (84.21%) Buy+Strong Buy consensus verified on Sharpely (updated 2026-12-14).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1181.6,"Peak Target Gain":40.6,"Peak Target Gain %":0.035583},{"Stock Name":"Bajaj Finance Ltd","NSE Symbol":"BAJFINANCE","Market Cap Category":"Large Cap","Current Share Price (₹)":1096,"Average Analyst Target Price (₹)":1178.39,"Average Potential Earning (₹)":82.39,"Average Potential Earning (%)":0.075173,"52-Week High (₹)":1176.4,"Potential 52-Week Earning (₹)":80.4,"Potential 52-Week Earning (%)":0.073358,"Highest Target (₹)":1350,"Lowest Target (₹)":840,"Strong Buy Count":16,"Buy Count":11,"Hold Count":3,"Sell Count":3,"Strong Sell Count":1,"Total Analyst Count":34,"Buy + Strong Buy (%)":0.794118,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-03","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/bajfinance/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 27/34 (79.41%) Buy+Strong Buy consensus verified on Sharpely (updated 2026-12-03).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1148,"Peak Target Gain":52,"Peak Target Gain %":0.047445},{"Stock Name":"ICICI Bank Ltd","NSE Symbol":"ICICIBANK","Market Cap Category":"Large Cap","Current Share Price (₹)":1674,"Average Analyst Target Price (₹)":1792.88,"Average Potential Earning (₹)":118.88,"Average Potential Earning (%)":0.071016,"52-Week High (₹)":1685.1,"Potential 52-Week Earning (₹)":11.1,"Potential 52-Week Earning (%)":0.006631,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":36,"Buy Count":5,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":41,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/584/ICICIBANK/icici-bank-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 41/41 (100.00%) Buy+Strong Buy consensus verified on Trendlyne; high/low targets not publicly displayed.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1685.1,"Peak Target Gain":11.1,"Peak Target Gain %":0.006631},{"Stock Name":"Maruti Suzuki India Ltd","NSE Symbol":"MARUTI","Market Cap Category":"Large Cap","Current Share Price (₹)":13750,"Average Analyst Target Price (₹)":14708.39,"Average Potential Earning (₹)":958.39,"Average Potential Earning (%)":0.069701,"52-Week High (₹)":17370,"Potential 52-Week Earning (₹)":3620,"Potential 52-Week Earning (%)":0.263273,"Highest Target (₹)":17315,"Lowest Target (₹)":11600,"Strong Buy Count":15,"Buy Count":17,"Hold Count":4,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":37,"Buy + Strong Buy (%)":0.864865,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/maruti/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 32/37 (86.49%) Buy+Strong Buy verified on Sharpely (median target ₹14,700.00).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":14333,"Peak Target Gain":583,"Peak Target Gain %":0.0424},{"Stock Name":"Trent Ltd","NSE Symbol":"TRENT","Market Cap Category":"Large Cap","Current Share Price (₹)":3225,"Average Analyst Target Price (₹)":3408.89,"Average Potential Earning (₹)":183.89,"Average Potential Earning (%)":0.05702,"52-Week High (₹)":3465,"Potential 52-Week Earning (₹)":240,"Potential 52-Week Earning (%)":0.074419,"Highest Target (₹)":4374,"Lowest Target (₹)":2815,"Strong Buy Count":6,"Buy Count":14,"Hold Count":5,"Sell Count":0,"Strong Sell Count":1,"Total Analyst Count":26,"Buy + Strong Buy (%)":0.769231,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/trent/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 20/26 (76.92%) Buy+Strong Buy verified on Sharpely (median target ₹3,466.00).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":3465,"Peak Target Gain":240,"Peak Target Gain %":0.074419},{"Stock Name":"ITC Ltd","NSE Symbol":"ITC","Market Cap Category":"Large Cap","Current Share Price (₹)":305.5,"Average Analyst Target Price (₹)":321.58,"Average Potential Earning (₹)":16.08,"Average Potential Earning (%)":0.052635,"52-Week High (₹)":409.5,"Potential 52-Week Earning (₹)":104,"Potential 52-Week Earning (%)":0.340426,"Highest Target (₹)":440,"Lowest Target (₹)":280,"Strong Buy Count":7,"Buy Count":13,"Hold Count":11,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":33,"Buy + Strong Buy (%)":0.606061,"Consensus Rating":"Neutral","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/itc/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 20/33 (60.61%) Buy+Strong Buy (passes >=50% filter; Sharpely overall consensus label is Neutral).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":313.05,"Peak Target Gain":7.55,"Peak Target Gain %":0.024714},{"Stock Name":"TVS Motor Company Limited","NSE Symbol":"TVSMOTOR","Market Cap Category":"Large Cap","Current Share Price (₹)":4480,"Average Analyst Target Price (₹)":4689.54,"Average Potential Earning (₹)":209.54,"Average Potential Earning (%)":0.046772,"52-Week High (₹)":4636.1,"Potential 52-Week Earning (₹)":156.1,"Potential 52-Week Earning (%)":0.034844,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":20,"Buy Count":11,"Hold Count":4,"Sell Count":3,"Strong Sell Count":1,"Total Analyst Count":39,"Buy + Strong Buy (%)":0.794872,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1430/TVSMOTOR/tvs-motor-company-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 31/39 (79.49%) Buy+Strong Buy on Trendlyne (as of 2026-12-14); high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":4636.1,"Peak Target Gain":156.1,"Peak Target Gain %":0.034844},{"Stock Name":"Hindustan Aeronautics Ltd","NSE Symbol":"HAL","Market Cap Category":"Large Cap","Current Share Price (₹)":5484.5,"Average Analyst Target Price (₹)":5671.52,"Average Potential Earning (₹)":187.02,"Average Potential Earning (%)":0.0341,"52-Week High (₹)":5696,"Potential 52-Week Earning (₹)":211.5,"Potential 52-Week Earning (%)":0.038563,"Highest Target (₹)":6800,"Lowest Target (₹)":3200,"Strong Buy Count":11,"Buy Count":11,"Hold Count":3,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":27,"Buy + Strong Buy (%)":0.814815,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/hal/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 22/27 (81.48%) Buy+Strong Buy verified on Sharpely. Order book ₹2,54,538 Cr as of Mar 31, 2026 (reaffirmed at ~₹2.55 lakh Cr in Q2 FY27 commentary).","Order Book Value (₹ crore)":254538,"Peak Price Target":5696,"Peak Target Gain":211.5,"Peak Target Gain %":0.038563},{"Stock Name":"DLF Ltd","NSE Symbol":"DLF","Market Cap Category":"Large Cap","Current Share Price (₹)":798.8,"Average Analyst Target Price (₹)":819.48,"Average Potential Earning (₹)":20.68,"Average Potential Earning (%)":0.025889,"52-Week High (₹)":816,"Potential 52-Week Earning (₹)":17.2,"Potential 52-Week Earning (%)":0.021532,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":18,"Buy Count":3,"Hold Count":1,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":23,"Buy + Strong Buy (%)":0.913043,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/337/DLF/dlf-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 21/23 (91.30%) Buy+Strong Buy on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":816,"Peak Target Gain":17.2,"Peak Target Gain %":0.021532},{"Stock Name":"GAIL (India) Ltd","NSE Symbol":"GAIL","Market Cap Category":"Large Cap","Current Share Price (₹)":201.72,"Average Analyst Target Price (₹)":204.33,"Average Potential Earning (₹)":2.61,"Average Potential Earning (%)":0.012939,"52-Week High (₹)":203,"Potential 52-Week Earning (₹)":1.28,"Potential 52-Week Earning (%)":0.006345,"Highest Target (₹)":255,"Lowest Target (₹)":162,"Strong Buy Count":12,"Buy Count":13,"Hold Count":5,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":31,"Buy + Strong Buy (%)":0.806452,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/gail/forecast","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). Official AMFI June 2026 Rank 100 Large Cap cutoff. 25/31 (80.65%) Buy+Strong Buy verified on Sharpely.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":203,"Peak Target Gain":1.28,"Peak Target Gain %":0.006345},{"Stock Name":"Interglobe Aviation Ltd","NSE Symbol":"INDIGO","Market Cap Category":"Large Cap","Current Share Price (₹)":5820,"Average Analyst Target Price (₹)":5674.52,"Average Potential Earning (₹)":-145.48,"Average Potential Earning (%)":-0.024997,"52-Week High (₹)":5822,"Potential 52-Week Earning (₹)":2,"Potential 52-Week Earning (%)":0.000344,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":16,"Buy Count":5,"Hold Count":3,"Sell Count":0,"Strong Sell Count":1,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.84,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-14","Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1784/INDIGO/interglobe-aviation-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11; 52W high ₹5,822 hit intraday 2026-12-14). 21/25 (84.00%) Buy+Strong Buy on Trendlyne (avg target below CMP).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":5822,"Peak Target Gain":2,"Peak Target Gain %":0.000344},{"Stock Name":"Kotak Mahindra Bank Ltd","NSE Symbol":"KOTAKBANK","Market Cap Category":"Large Cap","Current Share Price (₹)":520.5,"Average Analyst Target Price (₹)":504.92,"Average Potential Earning (₹)":-15.58,"Average Potential Earning (%)":-0.029933,"52-Week High (₹)":537.05,"Potential 52-Week Earning (₹)":16.55,"Potential 52-Week Earning (%)":0.031796,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":25,"Buy Count":7,"Hold Count":4,"Sell Count":0,"Strong Sell Count":1,"Total Analyst Count":37,"Buy + Strong Buy (%)":0.864865,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/758/KOTAKBANK/kotak-mahindra-bank-ltd/","Verification Notes":"Price & 52W high from Google Finance (NSE close 2026-12-11). 32/37 (86.49%) Buy+Strong Buy on Trendlyne; avg target ₹504.92 across 38 target analysts (implies slight downside vs CMP).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":537.05,"Peak Target Gain":16.55,"Peak Target Gain %":0.031796}],"Mid Cap":[{"Stock Name":"REC Ltd","NSE Symbol":"RECLTD","Market Cap Category":"Mid Cap","Current Share Price (₹)":288.2,"Average Analyst Target Price (₹)":396.71,"Average Potential Earning (₹)":108.51,"Average Potential Earning (%)":0.376509,"52-Week High (₹)":387.8,"Potential 52-Week Earning (₹)":99.6,"Potential 52-Week Earning (%)":0.345593,"Highest Target (₹)":633,"Lowest Target (₹)":295,"Strong Buy Count":5,"Buy Count":5,"Hold Count":3,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":13,"Buy + Strong Buy (%)":0.769231,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/recltd/forecast","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹75,047 Cr). 10/13 (76.92%) Buy+Strong Buy verified on Sharpely.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":316.65,"Peak Target Gain":28.45,"Peak Target Gain %":0.098716},{"Stock Name":"KEI Industries Ltd","NSE Symbol":"KEI","Market Cap Category":"Mid Cap","Current Share Price (₹)":3765,"Average Analyst Target Price (₹)":5067.17,"Average Potential Earning (₹)":1302.17,"Average Potential Earning (%)":0.345862,"52-Week High (₹)":5899,"Potential 52-Week Earning (₹)":2134,"Potential 52-Week Earning (%)":0.566799,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":12,"Buy Count":6,"Hold Count":3,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":22,"Buy + Strong Buy (%)":0.818182,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/729/KEI/kei-industries-ltd/","Verification Notes":"Live market cap ₹35,935 Cr (Mid Cap). 18/22 (81.82%) Buy+Strong Buy on Trendlyne (avg target across 23 target analysts). Pending order book ₹5,185 Cr as of Oct 2026 (Q2 FY27).","Order Book Value (₹ crore)":5185,"Peak Price Target":4214,"Peak Target Gain":449,"Peak Target Gain %":0.119256},{"Stock Name":"APL Apollo Tubes Ltd","NSE Symbol":"APLAPOLLO","Market Cap Category":"Mid Cap","Current Share Price (₹)":1597.1,"Average Analyst Target Price (₹)":1944.39,"Average Potential Earning (₹)":347.29,"Average Potential Earning (%)":0.21745,"52-Week High (₹)":2312.3,"Potential 52-Week Earning (₹)":715.2,"Potential 52-Week Earning (%)":0.447812,"Highest Target (₹)":2810,"Lowest Target (₹)":1200,"Strong Buy Count":5,"Buy Count":8,"Hold Count":2,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":17,"Buy + Strong Buy (%)":0.764706,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/aplapollo/forecast","Verification Notes":"Live market cap ₹44,348 Cr (Mid Cap). 13/17 (76.47%) Buy+Strong Buy verified on Sharpely (median target ₹1,887.50).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1644.6,"Peak Target Gain":47.5,"Peak Target Gain %":0.029741},{"Stock Name":"Kalyan Jewellers India Ltd","NSE Symbol":"KALYANKJIL","Market Cap Category":"Mid Cap","Current Share Price (₹)":689.4,"Average Analyst Target Price (₹)":827.7,"Average Potential Earning (₹)":138.3,"Average Potential Earning (%)":0.200609,"52-Week High (₹)":729.35,"Potential 52-Week Earning (₹)":39.95,"Potential 52-Week Earning (%)":0.057949,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":10,"Buy Count":0,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":10,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/447071/KALYANKJIL/kalyan-jewellers-india-ltd/","Verification Notes":"Live market cap ₹71,178 Cr (Mid Cap). 10/10 (100.00%) Strong Buy verified on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":729.35,"Peak Target Gain":39.95,"Peak Target Gain %":0.057949},{"Stock Name":"Ashok Leyland Ltd","NSE Symbol":"ASHOKLEY","Market Cap Category":"Mid Cap","Current Share Price (₹)":152.3,"Average Analyst Target Price (₹)":182.79,"Average Potential Earning (₹)":30.49,"Average Potential Earning (%)":0.200197,"52-Week High (₹)":215.42,"Potential 52-Week Earning (₹)":63.12,"Potential 52-Week Earning (%)":0.414445,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":12,"Buy Count":8,"Hold Count":14,"Sell Count":1,"Strong Sell Count":1,"Total Analyst Count":36,"Buy + Strong Buy (%)":0.555556,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/114/ASHOKLEY/ashok-leyland-ltd/","Verification Notes":"Live market cap ₹88,037 Cr (Mid Cap). 20/36 (55.56%) Buy+Strong Buy on Trendlyne (avg target across 34 target analysts).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":181.6,"Peak Target Gain":29.3,"Peak Target Gain %":0.192383},{"Stock Name":"Fortis Healthcare Ltd","NSE Symbol":"FORTIS","Market Cap Category":"Mid Cap","Current Share Price (₹)":868.6,"Average Analyst Target Price (₹)":1041.42,"Average Potential Earning (₹)":172.82,"Average Potential Earning (%)":0.198964,"52-Week High (₹)":1010.1,"Potential 52-Week Earning (₹)":141.5,"Potential 52-Week Earning (%)":0.162906,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":14,"Buy Count":2,"Hold Count":3,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":19,"Buy + Strong Buy (%)":0.842105,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/424/FORTIS/fortis-healthcare-ltd/","Verification Notes":"Live market cap ₹66,889 Cr (Mid Cap). 16/19 (84.21%) Buy+Strong Buy verified on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":917.6,"Peak Target Gain":49,"Peak Target Gain %":0.056413},{"Stock Name":"Dixon Technologies (India) Ltd","NSE Symbol":"DIXON","Market Cap Category":"Mid Cap","Current Share Price (₹)":12421,"Average Analyst Target Price (₹)":14876.59,"Average Potential Earning (₹)":2455.59,"Average Potential Earning (%)":0.197697,"52-Week High (₹)":15000,"Potential 52-Week Earning (₹)":2579,"Potential 52-Week Earning (%)":0.207632,"Highest Target (₹)":17800,"Lowest Target (₹)":8817,"Strong Buy Count":0,"Buy Count":20,"Hold Count":3,"Sell Count":4,"Strong Sell Count":0,"Total Analyst Count":27,"Buy + Strong Buy (%)":0.740741,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-08-24","Source Screener":"Investing.com","Source URL":"https://ng.investing.com/equities/dixon-technologies-consensus-estimates","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹74,994 Cr). Investing.com combines Strong Buy+Buy into Buy (20/27 = 74.07%). 52W high date via Stockkar. Executable order book not disclosed in ₹ crore.","Order Book Value (₹ crore)":"Not disclosed","Peak Price Target":13812,"Peak Target Gain":1391,"Peak Target Gain %":0.111988},{"Stock Name":"AU Small Finance Bank Ltd","NSE Symbol":"AUBANK","Market Cap Category":"Mid Cap","Current Share Price (₹)":955.1,"Average Analyst Target Price (₹)":1126.1,"Average Potential Earning (₹)":171,"Average Potential Earning (%)":0.179039,"52-Week High (₹)":1144.1,"Potential 52-Week Earning (₹)":189,"Potential 52-Week Earning (%)":0.197885,"Highest Target (₹)":1285,"Lowest Target (₹)":820,"Strong Buy Count":0,"Buy Count":17,"Hold Count":4,"Sell Count":7,"Strong Sell Count":0,"Total Analyst Count":28,"Buy + Strong Buy (%)":0.607143,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-08-25","Source Screener":"Investing.com","Source URL":"https://ng.investing.com/equities/au-small-finance-bank-ltd-consensus-estimates","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹78,880 Cr). Investing.com combines Strong Buy+Buy into Buy (17/28 = 60.71%). 52W high date via NSE.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1021.95,"Peak Target Gain":66.85,"Peak Target Gain %":0.069993},{"Stock Name":"Coromandel International Ltd","NSE Symbol":"COROMANDEL","Market Cap Category":"Mid Cap","Current Share Price (₹)":1993.5,"Average Analyst Target Price (₹)":2330.6,"Average Potential Earning (₹)":337.1,"Average Potential Earning (%)":0.1691,"52-Week High (₹)":2499,"Potential 52-Week Earning (₹)":505.5,"Potential 52-Week Earning (%)":0.253574,"Highest Target (₹)":2788,"Lowest Target (₹)":2086,"Strong Buy Count":4,"Buy Count":4,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":9,"Buy + Strong Buy (%)":0.888889,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-02","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/coromandel/forecast","Verification Notes":"Live market cap ₹58,912 Cr (Mid Cap). 8/9 (88.89%) Buy+Strong Buy verified on Sharpely (updated 2026-12-02).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2054,"Peak Target Gain":60.5,"Peak Target Gain %":0.030349},{"Stock Name":"Apar Industries Ltd","NSE Symbol":"APARINDS","Market Cap Category":"Mid Cap","Current Share Price (₹)":14730,"Average Analyst Target Price (₹)":17212.63,"Average Potential Earning (₹)":2482.63,"Average Potential Earning (%)":0.168542,"52-Week High (₹)":19265,"Potential 52-Week Earning (₹)":4535,"Potential 52-Week Earning (%)":0.307875,"Highest Target (₹)":19000,"Lowest Target (₹)":15330,"Strong Buy Count":4,"Buy Count":2,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":8,"Buy + Strong Buy (%)":0.75,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne / Investing.com","Source URL":"https://trendlyne.com/research-reports/stock/88/APARINDS/apar-industries-ltd/","Verification Notes":"Official AMFI June 2026 Rank 209 Mid Cap (6M avg mcap ₹44,443 Cr; live mcap ₹61,967 Cr). 6/8 (75.00%) Buy+Strong Buy on Trendlyne; high/low via Investing.com. Conductors order book ₹12,025 Cr as of 2026-09-30 (Q2 FY27; Cables separately ₹3,000 Cr).","Order Book Value (₹ crore)":12025,"Peak Price Target":16164,"Peak Target Gain":1434,"Peak Target Gain %":0.097352},{"Stock Name":"Mphasis Ltd","NSE Symbol":"MPHASIS","Market Cap Category":"Mid Cap","Current Share Price (₹)":2401,"Average Analyst Target Price (₹)":2791.67,"Average Potential Earning (₹)":390.67,"Average Potential Earning (%)":0.162711,"52-Week High (₹)":2975,"Potential 52-Week Earning (₹)":574,"Potential 52-Week Earning (%)":0.239067,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":20,"Buy Count":8,"Hold Count":4,"Sell Count":2,"Strong Sell Count":2,"Total Analyst Count":36,"Buy + Strong Buy (%)":0.777778,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/881/MPHASIS/mphasis-ltd/","Verification Notes":"Live market cap ₹46,791 Cr (Mid Cap). 28/36 (77.78%) Buy+Strong Buy verified on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2711,"Peak Target Gain":310,"Peak Target Gain %":0.129113},{"Stock Name":"Lodha Developers Ltd","NSE Symbol":"LODHA","Market Cap Category":"Mid Cap","Current Share Price (₹)":1205.7,"Average Analyst Target Price (₹)":1387.55,"Average Potential Earning (₹)":181.85,"Average Potential Earning (%)":0.150825,"52-Week High (₹)":1344.95,"Potential 52-Week Earning (₹)":139.25,"Potential 52-Week Earning (%)":0.115493,"Highest Target (₹)":1615,"Lowest Target (₹)":1000,"Strong Buy Count":0,"Buy Count":18,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":20,"Buy + Strong Buy (%)":0.9,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-12","52-Week High Date":"2026-07-29","Source Screener":"Investing.com","Source URL":"https://in.investing.com/equities/macrotech-developers-bo-consensus-estimates","Verification Notes":"Official AMFI June 2026 Rank 118 Mid Cap (live market cap ₹1,24,256 Cr). Investing.com aggregates Strong Buy+Buy into Buy (18/20 = 90.00%). 52W high date via Stockkar.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1328.5,"Peak Target Gain":122.8,"Peak Target Gain %":0.10185},{"Stock Name":"Aditya Birla Capital Ltd","NSE Symbol":"ABCAPITAL","Market Cap Category":"Mid Cap","Current Share Price (₹)":414,"Average Analyst Target Price (₹)":472.93,"Average Potential Earning (₹)":58.93,"Average Potential Earning (%)":0.142343,"52-Week High (₹)":430.7,"Potential 52-Week Earning (₹)":16.7,"Potential 52-Week Earning (%)":0.040338,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":12,"Buy Count":3,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":15,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/61684/ABCAPITAL/aditya-birla-capital-ltd/","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹1,12,490 Cr). 15/15 (100.00%) Buy+Strong Buy verified on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":430.7,"Peak Target Gain":16.7,"Peak Target Gain %":0.040338},{"Stock Name":"Delhivery Ltd","NSE Symbol":"DELHIVERY","Market Cap Category":"Mid Cap","Current Share Price (₹)":467,"Average Analyst Target Price (₹)":528.15,"Average Potential Earning (₹)":61.15,"Average Potential Earning (%)":0.130942,"52-Week High (₹)":524,"Potential 52-Week Earning (₹)":57,"Potential 52-Week Earning (%)":0.122056,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":16,"Buy Count":2,"Hold Count":1,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":20,"Buy + Strong Buy (%)":0.9,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/888524/DELHIVERY/delhivery-ltd/","Verification Notes":"Live market cap ₹34,728 Cr (Mid Cap). 18/20 (90.00%) Buy+Strong Buy verified on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":478.55,"Peak Target Gain":11.55,"Peak Target Gain %":0.024732},{"Stock Name":"Oberoi Realty Ltd","NSE Symbol":"OBEROIRLTY","Market Cap Category":"Mid Cap","Current Share Price (₹)":1888,"Average Analyst Target Price (₹)":2063.15,"Average Potential Earning (₹)":175.15,"Average Potential Earning (%)":0.09277,"52-Week High (₹)":2002.3,"Potential 52-Week Earning (₹)":114.3,"Potential 52-Week Earning (%)":0.06054,"Highest Target (₹)":2490,"Lowest Target (₹)":1240,"Strong Buy Count":0,"Buy Count":19,"Hold Count":6,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":26,"Buy + Strong Buy (%)":0.730769,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-01","Source Screener":"Investing.com","Source URL":"https://in.investing.com/equities/oberoi-realty-consensus-estimates","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹69,154 Cr). Investing.com combines Strong Buy+Buy into Buy (19/26 = 73.08%). 52W high date via NSE.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2002.3,"Peak Target Gain":114.3,"Peak Target Gain %":0.06054},{"Stock Name":"Max Healthcare Institute Ltd","NSE Symbol":"MAXHEALTH","Market Cap Category":"Mid Cap","Current Share Price (₹)":1081.9,"Average Analyst Target Price (₹)":1172.04,"Average Potential Earning (₹)":90.14,"Average Potential Earning (%)":0.083316,"52-Week High (₹)":1167.9,"Potential 52-Week Earning (₹)":86,"Potential 52-Week Earning (%)":0.07949,"Highest Target (₹)":1410,"Lowest Target (₹)":825,"Strong Buy Count":7,"Buy Count":11,"Hold Count":2,"Sell Count":4,"Strong Sell Count":0,"Total Analyst Count":24,"Buy + Strong Buy (%)":0.75,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/maxhealth/forecast","Verification Notes":"Official AMFI June 2026 Rank 111 Mid Cap (live market cap ₹1,06,592 Cr). 18/24 (75.00%) Buy+Strong Buy verified on Sharpely.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1115.4,"Peak Target Gain":33.5,"Peak Target Gain %":0.030964},{"Stock Name":"Prestige Estates Projects Limited","NSE Symbol":"PRESTIGE","Market Cap Category":"Mid Cap","Current Share Price (₹)":1759,"Average Analyst Target Price (₹)":1905.32,"Average Potential Earning (₹)":146.32,"Average Potential Earning (%)":0.083184,"52-Week High (₹)":1891.9,"Potential 52-Week Earning (₹)":132.9,"Potential 52-Week Earning (%)":0.075554,"Highest Target (₹)":2300,"Lowest Target (₹)":1440,"Strong Buy Count":10,"Buy Count":8,"Hold Count":0,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":20,"Buy + Strong Buy (%)":0.9,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-08","52-Week High Date":"2026-11-30","Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/prestige/forecast","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹76,615 Cr). 18/20 (90.00%) Buy+Strong Buy verified on Sharpely. 52W high date via Stockkar.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1891.9,"Peak Target Gain":132.9,"Peak Target Gain %":0.075554},{"Stock Name":"Federal Bank Ltd","NSE Symbol":"FEDERALBNK","Market Cap Category":"Mid Cap","Current Share Price (₹)":345.9,"Average Analyst Target Price (₹)":372.91,"Average Potential Earning (₹)":27.01,"Average Potential Earning (%)":0.078086,"52-Week High (₹)":378.05,"Potential 52-Week Earning (₹)":32.15,"Potential 52-Week Earning (%)":0.092946,"Highest Target (₹)":430,"Lowest Target (₹)":305,"Strong Buy Count":11,"Buy Count":9,"Hold Count":11,"Sell Count":4,"Strong Sell Count":0,"Total Analyst Count":35,"Buy + Strong Buy (%)":0.571429,"Consensus Rating":"Neutral","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-01","Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/federalbnk/forecast","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹85,871 Cr). 20/35 (57.14%) Buy+Strong Buy verified on Sharpely (passes >=50% filter). 52W high date via BSE.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":378.05,"Peak Target Gain":32.15,"Peak Target Gain %":0.092946},{"Stock Name":"Apollo Hospitals Enterprise Ltd","NSE Symbol":"APOLLOHOSP","Market Cap Category":"Mid Cap","Current Share Price (₹)":9360,"Average Analyst Target Price (₹)":10066.68,"Average Potential Earning (₹)":706.68,"Average Potential Earning (%)":0.0755,"52-Week High (₹)":9540,"Potential 52-Week Earning (₹)":180,"Potential 52-Week Earning (%)":0.019231,"Highest Target (₹)":10770,"Lowest Target (₹)":8500,"Strong Buy Count":12,"Buy Count":12,"Hold Count":3,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":27,"Buy + Strong Buy (%)":0.888889,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-08","52-Week High Date":"2026-12-14","Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/apollohosp/forecast","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹1,35,150 Cr). 24/27 (88.89%) Buy+Strong Buy verified on Sharpely. Intraday 52W high ₹9,540 hit 2026-12-14.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":9540,"Peak Target Gain":180,"Peak Target Gain %":0.019231},{"Stock Name":"UNO Minda Ltd","NSE Symbol":"UNOMINDA","Market Cap Category":"Mid Cap","Current Share Price (₹)":1436,"Average Analyst Target Price (₹)":1425.13,"Average Potential Earning (₹)":-10.87,"Average Potential Earning (%)":-0.00757,"52-Week High (₹)":1475.7,"Potential 52-Week Earning (₹)":39.7,"Potential 52-Week Earning (%)":0.027646,"Highest Target (₹)":1700,"Lowest Target (₹)":1100,"Strong Buy Count":7,"Buy Count":7,"Hold Count":2,"Sell Count":1,"Strong Sell Count":2,"Total Analyst Count":19,"Buy + Strong Buy (%)":0.736842,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-07","52-Week High Date":"2026-12-14","Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/unominda/forecast","Verification Notes":"Live market cap ₹82,924 Cr (Mid Cap). 14/19 (73.68%) Buy+Strong Buy verified on Sharpely. Intraday 52W high ₹1,475.70 hit 2026-12-14.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1474.9,"Peak Target Gain":38.9,"Peak Target Gain %":0.027089},{"Stock Name":"Coforge Ltd","NSE Symbol":"COFORGE","Market Cap Category":"Mid Cap","Current Share Price (₹)":2269,"Average Analyst Target Price (₹)":2250.78,"Average Potential Earning (₹)":-18.22,"Average Potential Earning (%)":-0.00803,"52-Week High (₹)":2295,"Potential 52-Week Earning (₹)":26,"Potential 52-Week Earning (%)":0.011459,"Highest Target (₹)":2860,"Lowest Target (₹)":1267,"Strong Buy Count":0,"Buy Count":30,"Hold Count":2,"Sell Count":4,"Strong Sell Count":0,"Total Analyst Count":36,"Buy + Strong Buy (%)":0.833333,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-14","Source Screener":"Investing.com","Source URL":"https://in.investing.com/equities/niit-technologies-ltd-consensus-estimates","Verification Notes":"AMFI June 2026 Mid Cap (~₹1,00,540 Cr live mcap). Investing.com combines Strong Buy+Buy into Buy (30/36 = 83.33%). Next-12M executable order book USD 2.38 Bn (~₹22,518.4 Cr, Q2 FY27).","Order Book Value (₹ crore)":22518.4,"Peak Price Target":2295,"Peak Target Gain":26,"Peak Target Gain %":0.011459},{"Stock Name":"Blue Star Ltd","NSE Symbol":"BLUESTARCO","Market Cap Category":"Mid Cap","Current Share Price (₹)":1755,"Average Analyst Target Price (₹)":1739.88,"Average Potential Earning (₹)":-15.12,"Average Potential Earning (%)":-0.008615,"52-Week High (₹)":2029.6,"Potential 52-Week Earning (₹)":274.6,"Potential 52-Week Earning (%)":0.156467,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":9,"Buy Count":4,"Hold Count":8,"Sell Count":2,"Strong Sell Count":3,"Total Analyst Count":26,"Buy + Strong Buy (%)":0.5,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/209/BLUESTARCO/blue-star-ltd/","Verification Notes":"Live market cap ₹35,735 Cr (Mid Cap). 13/26 (50.00%, meets >=50% cutoff) Buy+Strong Buy on Trendlyne. Consolidated carried-forward order book ₹7,229.22 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":7229.22,"Peak Price Target":1849.8,"Peak Target Gain":94.8,"Peak Target Gain %":0.054017},{"Stock Name":"Mankind Pharma Ltd","NSE Symbol":"MANKIND","Market Cap Category":"Mid Cap","Current Share Price (₹)":2744.4,"Average Analyst Target Price (₹)":2703.26,"Average Potential Earning (₹)":-41.14,"Average Potential Earning (%)":-0.014991,"52-Week High (₹)":2819,"Potential 52-Week Earning (₹)":74.6,"Potential 52-Week Earning (%)":0.027183,"Highest Target (₹)":3280,"Lowest Target (₹)":2057,"Strong Buy Count":0,"Buy Count":12,"Hold Count":3,"Sell Count":3,"Strong Sell Count":0,"Total Analyst Count":18,"Buy + Strong Buy (%)":0.666667,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-14","Source Screener":"Investing.com","Source URL":"https://ng.investing.com/equities/mankind-pharma-consensus-estimates","Verification Notes":"AMFI June 2026 Mid Cap (live market cap ₹1,16,143 Cr). Investing.com combines Strong Buy+Buy into Buy (12/18 = 66.67%). Intraday 52W high ₹2,819 hit 2026-12-14.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2808.9,"Peak Target Gain":64.5,"Peak Target Gain %":0.023502},{"Stock Name":"The Indian Hotels Company Limited","NSE Symbol":"INDHOTEL","Market Cap Category":"Mid Cap","Current Share Price (₹)":920.25,"Average Analyst Target Price (₹)":901.5,"Average Potential Earning (₹)":-18.75,"Average Potential Earning (%)":-0.020375,"52-Week High (₹)":934.1,"Potential 52-Week Earning (₹)":13.85,"Potential 52-Week Earning (%)":0.01505,"Highest Target (₹)":966,"Lowest Target (₹)":870,"Strong Buy Count":0,"Buy Count":4,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":4,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":"2026-12-09","Source Screener":"TipRanks","Source URL":"https://www.tipranks.com/stocks/in:indhotel/forecast","Verification Notes":"Official AMFI June 2026 Rank 115 Mid Cap (live market cap ₹1,29,853 Cr). TipRanks combines Strong Buy+Buy into Buy (4/4 = 100% active past 3M); 52W high date verified via Alpha Tribe.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":934.1,"Peak Target Gain":13.85,"Peak Target Gain %":0.01505},{"Stock Name":"Phoenix Mills Ltd","NSE Symbol":"PHOENIXLTD","Market Cap Category":"Mid Cap","Current Share Price (₹)":2295.8,"Average Analyst Target Price (₹)":2171.33,"Average Potential Earning (₹)":-124.47,"Average Potential Earning (%)":-0.054216,"52-Week High (₹)":2564.7,"Potential 52-Week Earning (₹)":268.9,"Potential 52-Week Earning (%)":0.117127,"Highest Target (₹)":2600,"Lowest Target (₹)":1720,"Strong Buy Count":7,"Buy Count":9,"Hold Count":1,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":19,"Buy + Strong Buy (%)":0.842105,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-03","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/phoenixltd/forecast","Verification Notes":"Live market cap ₹83,284 Cr (Mid Cap). 16/19 (84.21%) Buy+Strong Buy verified on Sharpely (avg target below CMP).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":2564.7,"Peak Target Gain":268.9,"Peak Target Gain %":0.117127}],"Small Cap":[{"Stock Name":"HG Infra Engineering Ltd","NSE Symbol":"HGINFRA","Market Cap Category":"Small Cap","Current Share Price (₹)":369.55,"Average Analyst Target Price (₹)":695.1,"Average Potential Earning (₹)":325.55,"Average Potential Earning (%)":0.880936,"52-Week High (₹)":816.5,"Potential 52-Week Earning (₹)":446.95,"Potential 52-Week Earning (%)":1.209444,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":5,"Buy Count":2,"Hold Count":3,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":10,"Buy + Strong Buy (%)":0.7,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/78664/HGINFRA/hg-infra-engineering-ltd/","Verification Notes":"Small Cap (live mcap ₹2,372 Cr). 7/10 (70.00%) Buy+Strong Buy on Trendlyne. Consolidated order book ₹13,685 Cr as of 2026-09-30 (Q2 FY27 investor presentation).","Order Book Value (₹ crore)":13685,"Peak Price Target":445,"Peak Target Gain":75.45,"Peak Target Gain %":0.204167},{"Stock Name":"Aptus Value Housing Finance India Ltd","NSE Symbol":"APTUS","Market Cap Category":"Small Cap","Current Share Price (₹)":169.85,"Average Analyst Target Price (₹)":295.89,"Average Potential Earning (₹)":126.04,"Average Potential Earning (%)":0.742067,"52-Week High (₹)":309,"Potential 52-Week Earning (₹)":139.15,"Potential 52-Week Earning (%)":0.819252,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":15,"Buy Count":2,"Hold Count":0,"Sell Count":1,"Strong Sell Count":1,"Total Analyst Count":19,"Buy + Strong Buy (%)":0.894737,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/623876/APTUS/aptus-value-housing-finance-india-ltd/","Verification Notes":"Small Cap (live mcap ₹8,420 Cr). 17/19 (89.47%) Buy+Strong Buy verified on Trendlyne and cross-checked with Investing.com.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":197.55,"Peak Target Gain":27.7,"Peak Target Gain %":0.163085},{"Stock Name":"Home First Finance Company India Ltd","NSE Symbol":"HOMEFIRST","Market Cap Category":"Small Cap","Current Share Price (₹)":929.25,"Average Analyst Target Price (₹)":1374.87,"Average Potential Earning (₹)":445.62,"Average Potential Earning (%)":0.479548,"52-Week High (₹)":1317.7,"Potential 52-Week Earning (₹)":388.45,"Potential 52-Week Earning (%)":0.418025,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":20,"Buy Count":2,"Hold Count":0,"Sell Count":0,"Strong Sell Count":1,"Total Analyst Count":23,"Buy + Strong Buy (%)":0.956522,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/407835/HOMEFIRST/home-first-finance-company-india-ltd/","Verification Notes":"Small Cap (live mcap ₹9,615 Cr). 22/23 (95.65%) Buy+Strong Buy verified on Trendlyne; high/low targets not publicly shown.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1128.3,"Peak Target Gain":199.05,"Peak Target Gain %":0.214205},{"Stock Name":"Titagarh Rail Systems Ltd","NSE Symbol":"TITAGARH","Market Cap Category":"Small Cap","Current Share Price (₹)":723.4,"Average Analyst Target Price (₹)":1069.57,"Average Potential Earning (₹)":346.17,"Average Potential Earning (%)":0.478532,"52-Week High (₹)":971,"Potential 52-Week Earning (₹)":247.6,"Potential 52-Week Earning (%)":0.342273,"Highest Target (₹)":1345,"Lowest Target (₹)":914,"Strong Buy Count":6,"Buy Count":2,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":8,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView / Sharpely","Source URL":"https://economictimes.indiatimes.com/titagarh-rail-systems-ltd/stocks/companyid-21076.cms","Verification Notes":"Small Cap (live mcap ₹9,699 Cr). 8/8 (100.00%) Buy+Strong Buy verified across ET/Sharpely/Investing.com; targets from TradingView. Total order book ~₹28,600 Cr (standalone + JV, Q2 FY27).","Order Book Value (₹ crore)":28600,"Peak Price Target":786.8,"Peak Target Gain":63.4,"Peak Target Gain %":0.087642},{"Stock Name":"Triveni Turbine Ltd","NSE Symbol":"TRITURBINE","Market Cap Category":"Small Cap","Current Share Price (₹)":460.05,"Average Analyst Target Price (₹)":633.33,"Average Potential Earning (₹)":173.28,"Average Potential Earning (%)":0.376655,"52-Week High (₹)":787.6,"Potential 52-Week Earning (₹)":327.55,"Potential 52-Week Earning (%)":0.711988,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":5,"Buy Count":2,"Hold Count":1,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":9,"Buy + Strong Buy (%)":0.777778,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/1418/TRITURBINE/triveni-turbine-ltd/","Verification Notes":"Small Cap (live mcap ₹14,959 Cr). 7/9 (77.78%) Buy+Strong Buy on Trendlyne. Consolidated closing order book ₹2,453 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":2453,"Peak Price Target":519.7,"Peak Target Gain":59.65,"Peak Target Gain %":0.12966},{"Stock Name":"Elecon Engineering Company Ltd","NSE Symbol":"ELECON","Market Cap Category":"Small Cap","Current Share Price (₹)":437.85,"Average Analyst Target Price (₹)":600,"Average Potential Earning (₹)":162.15,"Average Potential Earning (%)":0.370332,"52-Week High (₹)":579,"Potential 52-Week Earning (₹)":141.15,"Potential 52-Week Earning (%)":0.322371,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":1,"Buy Count":0,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":1,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/367/ELECON/elecon-engineering-company-ltd/","Verification Notes":"Small Cap (live mcap ₹9,741 Cr). Thin analyst coverage (1/1 Strong Buy on Trendlyne). Consolidated open order book ₹1,635 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":1635,"Peak Price Target":509.05,"Peak Target Gain":71.2,"Peak Target Gain %":0.162613},{"Stock Name":"VA Tech Wabag Ltd","NSE Symbol":"WABAG","Market Cap Category":"Small Cap","Current Share Price (₹)":1853.1,"Average Analyst Target Price (₹)":2500.29,"Average Potential Earning (₹)":647.19,"Average Potential Earning (%)":0.349247,"52-Week High (₹)":2319,"Potential 52-Week Earning (₹)":465.9,"Potential 52-Week Earning (%)":0.251417,"Highest Target (₹)":2666,"Lowest Target (₹)":2312,"Strong Buy Count":5,"Buy Count":2,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":7,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/va-tech-wabag-ltd/stocks/companyid-20188.cms","Verification Notes":"Small Cap (live mcap ₹11,384 Cr). 7/7 (100.00%) Buy+Strong Buy on Economic Times; targets from TradingView. Consolidated order book ₹20,207 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":20207,"Peak Price Target":2319,"Peak Target Gain":465.9,"Peak Target Gain %":0.251417},{"Stock Name":"KEC International Ltd","NSE Symbol":"KEC","Market Cap Category":"Small Cap","Current Share Price (₹)":311.55,"Average Analyst Target Price (₹)":406.26,"Average Potential Earning (₹)":94.71,"Average Potential Earning (%)":0.303996,"52-Week High (₹)":764.8,"Potential 52-Week Earning (₹)":453.25,"Potential 52-Week Earning (%)":1.454823,"Highest Target (₹)":700,"Lowest Target (₹)":308,"Strong Buy Count":11,"Buy Count":9,"Hold Count":2,"Sell Count":3,"Strong Sell Count":0,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.8,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/kec-international-ltd/stocks/companyid-16054.cms","Verification Notes":"Small Cap (live mcap ₹7,937 Cr). 20/25 (80.00%) Buy+Strong Buy on Economic Times; targets from TradingView (23 target analysts). Consolidated order book ₹39,946 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":39946,"Peak Price Target":330.9,"Peak Target Gain":19.35,"Peak Target Gain %":0.062109},{"Stock Name":"Kalpataru Projects International Ltd","NSE Symbol":"KPIL","Market Cap Category":"Small Cap","Current Share Price (₹)":1303.4,"Average Analyst Target Price (₹)":1697.53,"Average Potential Earning (₹)":394.13,"Average Potential Earning (%)":0.302386,"52-Week High (₹)":1490,"Potential 52-Week Earning (₹)":186.6,"Potential 52-Week Earning (%)":0.143164,"Highest Target (₹)":1841,"Lowest Target (₹)":1472,"Strong Buy Count":13,"Buy Count":6,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":19,"Buy + Strong Buy (%)":1,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/kpil/forecast","Verification Notes":"Small Cap (live mcap ₹22,258 Cr). 19/19 (100.00%) Buy+Strong Buy on Sharpely. Consolidated order book ₹71,846 Cr as of 2026-09-30 (Q2 FY27; plus ₹2,610 Cr order win Nov 16, 2026).","Order Book Value (₹ crore)":71846,"Peak Price Target":1490,"Peak Target Gain":186.6,"Peak Target Gain %":0.143164},{"Stock Name":"Can Fin Homes Ltd","NSE Symbol":"CANFINHOME","Market Cap Category":"Small Cap","Current Share Price (₹)":764.2,"Average Analyst Target Price (₹)":983,"Average Potential Earning (₹)":218.8,"Average Potential Earning (%)":0.286312,"52-Week High (₹)":971.5,"Potential 52-Week Earning (₹)":207.3,"Potential 52-Week Earning (%)":0.271264,"Highest Target (₹)":1116,"Lowest Target (₹)":795,"Strong Buy Count":7,"Buy Count":8,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":16,"Buy + Strong Buy (%)":0.9375,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-01","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/canfinhome/forecast","Verification Notes":"Small Cap (live mcap ₹10,215 Cr). 15/16 (93.75%) Buy+Strong Buy verified on Sharpely (as of 2026-12-01).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":808.85,"Peak Target Gain":44.65,"Peak Target Gain %":0.058427},{"Stock Name":"Gravita India Ltd","NSE Symbol":"GRAVITA","Market Cap Category":"Small Cap","Current Share Price (₹)":1494.5,"Average Analyst Target Price (₹)":1919.7,"Average Potential Earning (₹)":425.2,"Average Potential Earning (%)":0.28451,"52-Week High (₹)":1913.6,"Potential 52-Week Earning (₹)":419.1,"Potential 52-Week Earning (%)":0.280428,"Highest Target (₹)":2332,"Lowest Target (₹)":1530,"Strong Buy Count":7,"Buy Count":3,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":10,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/gravita-india-ltd/stocks/companyid-32785.cms","Verification Notes":"Small Cap (live mcap ₹11,134 Cr). 10/10 (100.00%) Buy+Strong Buy on Economic Times; targets from TradingView (10 analysts).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1555.7,"Peak Target Gain":61.2,"Peak Target Gain %":0.04095},{"Stock Name":"Deepak Fertilisers and Petrochemicals Corporation Ltd","NSE Symbol":"DEEPAKFERT","Market Cap Category":"Small Cap","Current Share Price (₹)":1459.8,"Average Analyst Target Price (₹)":1842.5,"Average Potential Earning (₹)":382.7,"Average Potential Earning (%)":0.262159,"52-Week High (₹)":1681,"Potential 52-Week Earning (₹)":221.2,"Potential 52-Week Earning (%)":0.151528,"Highest Target (₹)":1900,"Lowest Target (₹)":1785,"Strong Buy Count":1,"Buy Count":0,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":1,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/deepak-fertilisers-petrochemicals-corporation-ltd/stocks/companyid-13837.cms","Verification Notes":"Small Cap (live mcap ₹18,391 Cr). Thin analyst coverage: 1/1 Strong Buy on Economic Times; 2-analyst target range from TradingView.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1548.4,"Peak Target Gain":88.6,"Peak Target Gain %":0.060693},{"Stock Name":"Bikaji Foods International Ltd","NSE Symbol":"BIKAJI","Market Cap Category":"Small Cap","Current Share Price (₹)":498.6,"Average Analyst Target Price (₹)":624.09,"Average Potential Earning (₹)":125.49,"Average Potential Earning (%)":0.251685,"52-Week High (₹)":768.5,"Potential 52-Week Earning (₹)":269.9,"Potential 52-Week Earning (%)":0.541316,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":10,"Buy Count":1,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":11,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1110875/BIKAJI/bikaji-foods-international-ltd/","Verification Notes":"Small Cap (live market cap ₹12,597 Cr < ₹33,664 Cr AMFI Mid Cap cutoff). 11/11 (100.00%) Buy+Strong Buy verified on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":534.4,"Peak Target Gain":35.8,"Peak Target Gain %":0.071801},{"Stock Name":"PG Electroplast Ltd","NSE Symbol":"PGEL","Market Cap Category":"Small Cap","Current Share Price (₹)":550.2,"Average Analyst Target Price (₹)":682.89,"Average Potential Earning (₹)":132.69,"Average Potential Earning (%)":0.241167,"52-Week High (₹)":644.4,"Potential 52-Week Earning (₹)":94.2,"Potential 52-Week Earning (%)":0.17121,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":7,"Buy Count":1,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":9,"Buy + Strong Buy (%)":0.888889,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/1031/PGEL/pg-electroplast-ltd/","Verification Notes":"Small Cap (live mcap ₹15,619 Cr). 8/9 (88.89%) Buy+Strong Buy verified on Trendlyne. Consolidated order book not disclosed.","Order Book Value (₹ crore)":"Not disclosed","Peak Price Target":600.55,"Peak Target Gain":50.35,"Peak Target Gain %":0.091512},{"Stock Name":"Lemon Tree Hotels Limited","NSE Symbol":"LEMONTREE","Market Cap Category":"Small Cap","Current Share Price (₹)":124.12,"Average Analyst Target Price (₹)":152.78,"Average Potential Earning (₹)":28.66,"Average Potential Earning (%)":0.230906,"52-Week High (₹)":166.5,"Potential 52-Week Earning (₹)":42.38,"Potential 52-Week Earning (%)":0.341444,"Highest Target (₹)":191,"Lowest Target (₹)":127,"Strong Buy Count":12,"Buy Count":10,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":23,"Buy + Strong Buy (%)":0.956522,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/lemontree/forecast","Verification Notes":"Small Cap (live mcap ₹9,816 Cr). 22/23 (95.65%) Buy+Strong Buy verified on Sharpely.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":129.99,"Peak Target Gain":5.87,"Peak Target Gain %":0.047293},{"Stock Name":"Poly Medicure Ltd.","NSE Symbol":"POLYMED","Market Cap Category":"Small Cap","Current Share Price (₹)":1548.9,"Average Analyst Target Price (₹)":1893.57,"Average Potential Earning (₹)":344.67,"Average Potential Earning (%)":0.222526,"52-Week High (₹)":1913.7,"Potential 52-Week Earning (₹)":364.8,"Potential 52-Week Earning (%)":0.235522,"Highest Target (₹)":2240,"Lowest Target (₹)":1528,"Strong Buy Count":1,"Buy Count":2,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":5,"Buy + Strong Buy (%)":0.6,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/poly-medicure-ltd/stocks/companyid-4586.cms","Verification Notes":"Small Cap (live mcap ₹16,090 Cr). 3/5 (60.00%) Buy+Strong Buy on Economic Times; targets from TradingView (7 analysts).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1705.6,"Peak Target Gain":156.7,"Peak Target Gain %":0.101169},{"Stock Name":"Karur Vysya Bank Ltd","NSE Symbol":"KARURVYSYA","Market Cap Category":"Small Cap","Current Share Price (₹)":325.75,"Average Analyst Target Price (₹)":394.86,"Average Potential Earning (₹)":69.11,"Average Potential Earning (%)":0.212157,"52-Week High (₹)":397.85,"Potential 52-Week Earning (₹)":72.1,"Potential 52-Week Earning (%)":0.221335,"Highest Target (₹)":450,"Lowest Target (₹)":300,"Strong Buy Count":16,"Buy Count":2,"Hold Count":2,"Sell Count":0,"Strong Sell Count":1,"Total Analyst Count":21,"Buy + Strong Buy (%)":0.857143,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne / Investing.com","Source URL":"https://trendlyne.com/equity/721/KARURVYSYA/karur-vysya-bank-ltd/","Verification Notes":"Small Cap (live mcap ₹30,490 Cr). 18/21 (85.71%) Buy+Strong Buy on Trendlyne; high/low targets via Investing.com.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":397.85,"Peak Target Gain":72.1,"Peak Target Gain %":0.221335},{"Stock Name":"PNB Housing Finance Ltd.","NSE Symbol":"PNBHOUSING","Market Cap Category":"Small Cap","Current Share Price (₹)":1130.5,"Average Analyst Target Price (₹)":1331.54,"Average Potential Earning (₹)":201.04,"Average Potential Earning (%)":0.177833,"52-Week High (₹)":1226.3,"Potential 52-Week Earning (₹)":95.8,"Potential 52-Week Earning (%)":0.084741,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":9,"Buy Count":3,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":13,"Buy + Strong Buy (%)":0.923077,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/4826/PNBHOUSING/pnb-housing-finance-ltd/","Verification Notes":"Small Cap (live market cap ₹29,153 Cr < ₹33,664 Cr AMFI Mid Cap cutoff). 12/13 (92.31%) Buy+Strong Buy verified on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1226.3,"Peak Target Gain":95.8,"Peak Target Gain %":0.084741},{"Stock Name":"Amber Enterprises India Ltd","NSE Symbol":"AMBER","Market Cap Category":"Small Cap","Current Share Price (₹)":6804.5,"Average Analyst Target Price (₹)":7851.87,"Average Potential Earning (₹)":1047.37,"Average Potential Earning (%)":0.153923,"52-Week High (₹)":8974,"Potential 52-Week Earning (₹)":2169.5,"Potential 52-Week Earning (%)":0.318833,"Highest Target (₹)":9390,"Lowest Target (₹)":6322,"Strong Buy Count":5,"Buy Count":11,"Hold Count":6,"Sell Count":3,"Strong Sell Count":0,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.64,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/amber-enterprises-india-ltd/stocks/companyid-67404.cms","Verification Notes":"Small Cap (live mcap ₹22,973 Cr). Rating breakdown from Economic Times (16/25 = 64.00% Buy+Strong Buy); target range from TradingView (23 analysts).","Order Book Value (₹ crore)":"Not disclosed","Peak Price Target":7195,"Peak Target Gain":390.5,"Peak Target Gain %":0.057388},{"Stock Name":"Krishna Institute of Medical Sciences Ltd","NSE Symbol":"KIMS","Market Cap Category":"Small Cap","Current Share Price (₹)":751.2,"Average Analyst Target Price (₹)":854,"Average Potential Earning (₹)":102.8,"Average Potential Earning (%)":0.136848,"52-Week High (₹)":858,"Potential 52-Week Earning (₹)":106.8,"Potential 52-Week Earning (%)":0.142173,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":11,"Buy Count":4,"Hold Count":0,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":16,"Buy + Strong Buy (%)":0.9375,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-13","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/555690/KIMS/krishna-institute-of-medical-sciences-ltd/","Verification Notes":"Small Cap (live mcap ₹31,710 Cr). 15/16 (93.75%) Buy+Strong Buy verified on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":807.85,"Peak Target Gain":56.65,"Peak Target Gain %":0.075413},{"Stock Name":"Global Health Ltd","NSE Symbol":"MEDANTA","Market Cap Category":"Small Cap","Current Share Price (₹)":1481.6,"Average Analyst Target Price (₹)":1682.71,"Average Potential Earning (₹)":201.11,"Average Potential Earning (%)":0.135738,"52-Week High (₹)":1544,"Potential 52-Week Earning (₹)":62.4,"Potential 52-Week Earning (%)":0.042117,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":14,"Buy Count":6,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":21,"Buy + Strong Buy (%)":0.952381,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-14","52-Week High Date":null,"Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/research-reports/stock/1108489/MEDANTA/global-health-ltd/","Verification Notes":"Official AMFI June 2026 Rank 262 Small Cap (live mcap ₹40,499 Cr). 20/21 (95.24%) Buy+Strong Buy verified on Trendlyne.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1543.4,"Peak Target Gain":61.8,"Peak Target Gain %":0.041712},{"Stock Name":"Minda Corporation Ltd","NSE Symbol":"MINDACORP","Market Cap Category":"Small Cap","Current Share Price (₹)":723.8,"Average Analyst Target Price (₹)":813.4,"Average Potential Earning (₹)":89.6,"Average Potential Earning (%)":0.123791,"52-Week High (₹)":786.9,"Potential 52-Week Earning (₹)":63.1,"Potential 52-Week Earning (%)":0.087179,"Highest Target (₹)":null,"Lowest Target (₹)":null,"Strong Buy Count":7,"Buy Count":2,"Hold Count":0,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":9,"Buy + Strong Buy (%)":1,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-13","52-Week High Date":"2026-12-14","Source Screener":"Trendlyne","Source URL":"https://trendlyne.com/equity/863/MINDACORP/minda-corporation-ltd/","Verification Notes":"Small Cap (live mcap ₹18,295 Cr). 9/9 (100.00%) Buy+Strong Buy verified on Trendlyne. Intraday 52W high ₹786.90 hit 2026-12-14.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":786.9,"Peak Target Gain":63.1,"Peak Target Gain %":0.087179},{"Stock Name":"Astra Microwave Products Ltd","NSE Symbol":"ASTRAMICRO","Market Cap Category":"Small Cap","Current Share Price (₹)":1784.4,"Average Analyst Target Price (₹)":1969,"Average Potential Earning (₹)":184.6,"Average Potential Earning (%)":0.103452,"52-Week High (₹)":1960,"Potential 52-Week Earning (₹)":175.6,"Potential 52-Week Earning (%)":0.098408,"Highest Target (₹)":2600,"Lowest Target (₹)":1500,"Strong Buy Count":4,"Buy Count":5,"Hold Count":2,"Sell Count":1,"Strong Sell Count":0,"Total Analyst Count":12,"Buy + Strong Buy (%)":0.75,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/astra-microwave-products-ltd/stocks/companyid-8458.cms","Verification Notes":"Small Cap (live mcap ₹17,093 Cr). Rating breakdown from Economic Times (9/12 = 75.00% Buy+Strong Buy); targets from TradingView. Consolidated order book ₹4,708 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":4708,"Peak Price Target":1835,"Peak Target Gain":50.6,"Peak Target Gain %":0.028357},{"Stock Name":"Syrma SGS Technology Ltd","NSE Symbol":"SYRMA","Market Cap Category":"Small Cap","Current Share Price (₹)":1637.5,"Average Analyst Target Price (₹)":1805.96,"Average Potential Earning (₹)":168.46,"Average Potential Earning (%)":0.102876,"52-Week High (₹)":1822.6,"Potential 52-Week Earning (₹)":185.1,"Potential 52-Week Earning (%)":0.113038,"Highest Target (₹)":2156,"Lowest Target (₹)":1300,"Strong Buy Count":11,"Buy Count":5,"Hold Count":6,"Sell Count":2,"Strong Sell Count":0,"Total Analyst Count":24,"Buy + Strong Buy (%)":0.666667,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely / TradingView","Source URL":"https://sharpely.in/stocks/syrma/forecast","Verification Notes":"Small Cap (live mcap ₹29,512 Cr). 16/24 (66.67%) Buy+Strong Buy on Sharpely; target range from TradingView. Open order book ₹7,420 Cr as of 2026-09-30 (Q2 FY27 concall).","Order Book Value (₹ crore)":7420,"Peak Price Target":1740,"Peak Target Gain":102.5,"Peak Target Gain %":0.062595},{"Stock Name":"LIC Housing Finance Ltd","NSE Symbol":"LICHSGFIN","Market Cap Category":"Small Cap","Current Share Price (₹)":574,"Average Analyst Target Price (₹)":603.83,"Average Potential Earning (₹)":29.83,"Average Potential Earning (%)":0.051969,"52-Week High (₹)":625.8,"Potential 52-Week Earning (₹)":51.8,"Potential 52-Week Earning (%)":0.090244,"Highest Target (₹)":760,"Lowest Target (₹)":415,"Strong Buy Count":5,"Buy Count":8,"Hold Count":9,"Sell Count":3,"Strong Sell Count":0,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.52,"Consensus Rating":"Neutral","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/lichsgfin/forecast","Verification Notes":"Small Cap (live market cap ₹31,079 Cr < ₹33,664 Cr AMFI Mid Cap cutoff). 13/25 (52.00%, meets >=50% filter) Buy+Strong Buy verified on Sharpely.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":625.8,"Peak Target Gain":51.8,"Peak Target Gain %":0.090244},{"Stock Name":"Vijaya Diagnostic Centre Ltd","NSE Symbol":"VIJAYA","Market Cap Category":"Small Cap","Current Share Price (₹)":1611.6,"Average Analyst Target Price (₹)":1629.7,"Average Potential Earning (₹)":18.1,"Average Potential Earning (%)":0.011231,"52-Week High (₹)":1663.2,"Potential 52-Week Earning (₹)":51.6,"Potential 52-Week Earning (%)":0.032018,"Highest Target (₹)":1911,"Lowest Target (₹)":1445,"Strong Buy Count":7,"Buy Count":1,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":9,"Buy + Strong Buy (%)":0.888889,"Consensus Rating":"Strong Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-13","52-Week High Date":null,"Source Screener":"Trendlyne / Investing.com","Source URL":"https://trendlyne.com/research-reports/stock/644314/VIJAYA/vijaya-diagnostic-centre-ltd/","Verification Notes":"Small Cap (live mcap ₹16,852 Cr). 8/9 (88.89%) Buy+Strong Buy on Trendlyne; high/low targets via Investing.com.","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":1663.2,"Peak Target Gain":51.6,"Peak Target Gain %":0.032018},{"Stock Name":"Zen Technologies Limited","NSE Symbol":"ZENTEC","Market Cap Category":"Small Cap","Current Share Price (₹)":1993.9,"Average Analyst Target Price (₹)":2005.75,"Average Potential Earning (₹)":11.85,"Average Potential Earning (%)":0.005943,"52-Week High (₹)":2124,"Potential 52-Week Earning (₹)":130.1,"Potential 52-Week Earning (%)":0.065249,"Highest Target (₹)":2530,"Lowest Target (₹)":1612,"Strong Buy Count":2,"Buy Count":3,"Hold Count":1,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":6,"Buy + Strong Buy (%)":0.833333,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-11","52-Week High Date":null,"Source Screener":"Economic Times / TradingView","Source URL":"https://economictimes.indiatimes.com/zen-technologies-ltd/stocks/companyid-2796.cms","Verification Notes":"Small Cap (live mcap ₹17,279 Cr). Rating breakdown from Economic Times (5/6 = 83.33% Buy+Strong Buy); targets from TradingView (8 analysts). Consolidated order book ₹1,375.70 Cr as of 2026-09-30 (Q2 FY27).","Order Book Value (₹ crore)":1375.7,"Peak Price Target":2124,"Peak Target Gain":130.1,"Peak Target Gain %":0.065249},{"Stock Name":"Data Patterns (India) Ltd","NSE Symbol":"DATAPATTNS","Market Cap Category":"Small Cap","Current Share Price (₹)":4693,"Average Analyst Target Price (₹)":4565.18,"Average Potential Earning (₹)":-127.82,"Average Potential Earning (%)":-0.027236,"52-Week High (₹)":5000,"Potential 52-Week Earning (₹)":307,"Potential 52-Week Earning (%)":0.065417,"Highest Target (₹)":5545,"Lowest Target (₹)":3367,"Strong Buy Count":2,"Buy Count":4,"Hold Count":4,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":10,"Buy + Strong Buy (%)":0.6,"Consensus Rating":"Neutral","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-09","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/datapattns/forecast","Verification Notes":"Small Cap (live mcap ₹26,298 Cr). 6/10 (60.00%) Buy+Strong Buy on Sharpely. Order book ₹2,697.83 Cr as of 2026-09-30 (Q2 FY27 BSE press release Nov 6, 2026).","Order Book Value (₹ crore)":2697.83,"Peak Price Target":4992,"Peak Target Gain":299,"Peak Target Gain %":0.063712},{"Stock Name":"Craftsman Automation Ltd","NSE Symbol":"CRAFTSMAN","Market Cap Category":"Small Cap","Current Share Price (₹)":13606,"Average Analyst Target Price (₹)":12296.25,"Average Potential Earning (₹)":-1309.75,"Average Potential Earning (%)":-0.096263,"52-Week High (₹)":13830,"Potential 52-Week Earning (₹)":224,"Potential 52-Week Earning (%)":0.016463,"Highest Target (₹)":14500,"Lowest Target (₹)":11000,"Strong Buy Count":3,"Buy Count":3,"Hold Count":2,"Sell Count":0,"Strong Sell Count":0,"Total Analyst Count":8,"Buy + Strong Buy (%)":0.75,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-08","52-Week High Date":"2026-12-14","Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/craftsman/forecast","Verification Notes":"AMFI June 2026 Small Cap (live mcap ₹34,456 Cr after rally to 52W high ₹13,830 on 2026-12-14). 6/8 (75.00%) Buy+Strong Buy on Sharpely (avg target below CMP).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":13830,"Peak Target Gain":224,"Peak Target Gain %":0.016463},{"Stock Name":"Navin Fluorine International Limited","NSE Symbol":"NAVINFLUOR","Market Cap Category":"Small Cap","Current Share Price (₹)":11406,"Average Analyst Target Price (₹)":9194.56,"Average Potential Earning (₹)":-2211.44,"Average Potential Earning (%)":-0.193884,"52-Week High (₹)":11860,"Potential 52-Week Earning (₹)":454,"Potential 52-Week Earning (%)":0.039804,"Highest Target (₹)":12050,"Lowest Target (₹)":5550,"Strong Buy Count":6,"Buy Count":12,"Hold Count":3,"Sell Count":1,"Strong Sell Count":3,"Total Analyst Count":25,"Buy + Strong Buy (%)":0.72,"Consensus Rating":"Buy","Current Price Date":"2026-12-11","Analyst Target Data Date":"2026-12-04","52-Week High Date":null,"Source Screener":"Sharpely","Source URL":"https://sharpely.in/stocks/navinfluor/forecast","Verification Notes":"Official AMFI June 2026 Rank 251 Small Cap (live mcap ₹59,740 Cr). 18/25 (72.00%) Buy+Strong Buy verified on Sharpely (avg target below CMP).","Order Book Value (₹ crore)":"Not applicable","Peak Price Target":11860,"Peak Target Gain":454,"Peak Target Gain %":0.039804}]},"readMe":[["Indian Stock Market Research Workbook — December 2026"],["Verified Analyst Consensus, NSE Market Prices, 52-Week Highs, Order Books & Peak Price Target Analysis"],["1. Dynamic Research Period & Execution Metadata"],["Research Month and Year","December 2026"],["Research Period Start Date","2026-12-01"],["Research Period End Date","2026-12-14 (month in progress)"],["Actual Data Collection Date","2026-12-14"],["Latest Market Price Date","2026-12-11 (latest completed NSE trading session; Monday 2026-12-14 session in progress at 13:09 IST)"],["AMFI Market-Cap Reference","AMFI Official Categorisation for Jan–Jun 2026 (published Jul 2026; Large Cap >= ₹1,06,346 Cr, Mid Cap ₹33,664–₹1,06,345 Cr, Small Cap < ₹33,664 Cr)"],["Source Universe","Uploaded workbook stock_peak_price_targets (1).xlsx (387 NSE stocks)"],["2. Verified Qualifying Stocks Summary (Dynamic Formulas)"],["Category","Verified Stocks","Avg Analyst Upside (%)","Avg Peak Target Gain (%)"],["Large Cap",29,0.118491066652348,0.0637210343018071],["Mid Cap",25,0.125594018330396,0.0675061253261944],["Small Cap",30,0.232044722937515,0.0952038797957612],["Total / Weighted Avg",84,0.161159917610755,0.0760914228783346],["3. Purpose & Stock Selection Methodology"],["This workbook enriches the user's uploaded NSE watchlist (stock_peak_price_targets (1).xlsx) with verified December 2026 market prices, 52-week highs, 12-month analyst consensus targets, analyst rating breakdowns, AMFI market-cap classifications, and latest publicly disclosed order books. Every stock included passes the mandatory >=50% Buy + Strong Buy analyst consensus filter: (Strong Buy + Buy) / Total Analysts >= 50%. Stocks failing the 50% threshold or lacking verifiable analyst rating counts were excluded rather than estimated."],["4. Large, Mid & Small Cap Classification (AMFI/SEBI)"],["Classifications follow SEBI Circular SEBI/HO/IMD/DF3/CIR/P/2017/114 and AMFI's latest official half-yearly categorisation (Jan–Jun 2026, published July 2026): Large Cap = Rank 1–100 (cutoff ₹1,06,346 Cr, GAIL at Rank 100); Mid Cap = Rank 101–250 (cutoff ₹33,664 Cr, Godrej Industries at Rank 250); Small Cap = Rank 251 onwards (Navin Fluorine at Rank 251). Where live December 2026 market cap differs from the June 2026 AMFI band (e.g., MAXHEALTH, INDHOTEL, LODHA, APOLLOHOSP, MANKIND, ABCAPITAL, NAVINFLUOR, MEDANTA, CRAFTSMAN), the official AMFI June 2026 bucket is preserved and the live market cap is disclosed in Verification Notes."],["5. Financial Formulas & Key Metrics"],["• Average Potential Earning (₹) = Average Analyst Target Price − Current Share Price\n• Average Potential Earning (%) = (Average Analyst Target Price − Current Share Price) / Current Share Price\n• Potential 52-Week Earning (₹) = 52-Week High − Current Share Price\n• Potential 52-Week Earning (%) = (52-Week High − Current Share Price) / Current Share Price\n• Buy + Strong Buy (%) = (Strong Buy Count + Buy Count) / Total Analyst Count\n• Peak Target Gain (₹) = Peak Price Target − Current Share Price\n• Peak Target Gain (%) = (Peak Price Target − Current Share Price) / Current Share Price\nAnalyst target potential reflects forward-looking 12-month consensus expectations, whereas 52-week high potential measures historical distance from the rolling 52-week peak, and Peak Target Gain measures upside to the user's preserved Peak Price Target."],["6. Order Book Definition & Limitations"],["Order Book Value (₹ crore) captures latest publicly disclosed consolidated unexecuted/pending awarded contracts (primarily from Q2 FY27 / Sep 30, 2026 filings and investor presentations) for EPC, defense, capital goods, power transmission, EMS, and industrial companies. For banks, NBFCs, insurers, FMCG, pharma, hospitals, real estate, hotels, and telecoms where order books are not applicable, cells are marked 'Not applicable'. Where an industrial/EMS company does not disclose a consolidated ₹ crore order book (e.g., POLYCAB consolidated, DIXON, AMBER, PGEL), cells are marked 'Not disclosed'."],["7. Coverage Scope, Excluded Stocks & Data Limitations"],["Out of 387 NSE stocks in the uploaded watchlist, 90 representative stocks across Large Cap, Mid Cap, and Small Cap were fully researched and audited in this pass. 84 stocks met all verification and >=50% Buy + Strong Buy criteria. 6 researched stocks were excluded: INFY (46.34% Buy+Strong Buy), PERSISTENT (45.45%), LUPIN (42.86%), KAYNES (14.29%), and SRF & AFFLE (exact December 2026 5-tier rating counts unavailable in public screeners). Note: Trendlyne does not publicly display High/Low analyst targets on free pages (left blank rather than estimated); Investing.com and TipRanks aggregate Strong Buy + Buy into the Buy column (disclosed in Verification Notes). December 2026 is in progress as of 2026-12-14; prices reflect the latest completed NSE close (2026-12-11)."],["8. Data Sources"],["Market prices & 52-week highs: Google Finance (NSE feed). Analyst consensus & target prices: Trendlyne, Sharpely, Investing.com, Economic Times Markets, TradingView, TipRanks. Market-cap categorisation: AMFI Official Categorisation (Jan–Jun 2026) via AMFI India / Box Wealth. Order books: Company Q2 FY27 earnings releases, BSE/NSE filings, and investor presentations."],["9. Investment Risk Disclaimer"],["This workbook is compiled strictly for informational and research purposes from publicly available third-party financial sources and does not constitute SEBI-registered investment advice, a solicitation, or a recommendation to buy or sell any security. Market prices, analyst targets, and order books change frequently; verify all figures against official NSE/BSE filings and consult a SEBI-registered investment adviser before making investment decisions."]]};
+
+    // Application State
+    const state = {
+      fileName: "",
+      currency: "₹",
+      sheets: {},        // { sheetName: [ normalizedRow, ... ] }
+      allHeaders: [],    // ordered list of raw Excel column names
+      readMe: [],        // array of row arrays from Read Me sheet
+      activeTab: "ALL",  // "ALL", sheetName, or "README"
+      viewMode: "compact", // "compact" or "all"
+      search: "",
+      ratingFilter: "ALL",
+      minConsensus: 0,
+      orderBookOnly: false,
+      sortKey: "avgUpsidePct",
+      sortDir: "desc",
+      pageSize: "ALL",
+      currentPage: 1,
+      overviewCollapsed: false,
+      theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+      activeModalStock: null
+    };
+
+    function getChartTheme() {
+      const isDark = state.theme === "dark";
+      return {
+        textColor: isDark ? "#cbd5e1" : "#64748b",
+        gridColor: isDark ? "#1e293b" : "#f1f5f9",
+        modalGridColor: isDark ? "#334155" : "#e2e8f0",
+        doughnutBorder: isDark ? "#0f172a" : "#ffffff"
+      };
+    }
+
+    function applyTheme(theme, persist = true) {
+      const isDark = theme === "dark";
+      state.theme = isDark ? "dark" : "light";
+      document.documentElement.classList.toggle("dark", isDark);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(isDark));
+        btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      }
+      if (persist) {
+        try {
+          localStorage.setItem("equity_visualizer_theme", state.theme);
+        } catch (e) {}
+      }
+      renderAll();
+      if (state.activeModalStock && !document.getElementById("stockModal").classList.contains("hidden")) {
+        openStockModal(state.activeModalStock);
+      }
+    }
+
+    // Chart.js instances
+    let topUpsideChartInst = null;
+    let capConsensusChartInst = null;
+    let modalPriceChartInst = null;
+    let modalAnalystChartInst = null;
+
+    // Utilities
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return null;
+      if (typeof v === "number") return Number.isFinite(v) ? v : null;
+      const cleaned = String(v).replace(/[₹$,%\s,]/g, "").trim();
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function normalizePct(val) {
+      if (val === null || val === undefined || val === "") return null;
+      if (typeof val === "string" && val.includes("%")) {
+        const n = toNum(val);
+        return n !== null ? n / 100 : null;
+      }
+      const n = toNum(val);
+      if (n === null) return null;
+      // Excel stores percentages as decimals (e.g., 0.3445 = 34.45%, 1.09 = 109%, 1.61 = 161%)
+      // If a raw CSV/sheet stored 34.45 instead of 0.3445 (e.g. > 5 for upside or > 1.01 for consensus)
+      return n;
+    }
+
+    function normalizeConsensusPct(val) {
+      const n = normalizePct(val);
+      if (n === null) return null;
+      return n > 1.001 ? n / 100 : n;
+    }
+
+    function fmtCurrency(n, currency = state.currency) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+      const locale = currency === "₹" ? "en-IN" : "en-US";
+      const abs = Math.abs(n);
+      const decimals = abs >= 1000 ? 0 : 2;
+      const formatted = abs.toLocaleString(locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return (n < 0 ? "-" : "") + currency + formatted;
+    }
+
+    function fmtSignedCurrency(n, currency = state.currency) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+      const prefix = n > 0 ? "+" : "";
+      return prefix + fmtCurrency(n, currency);
+    }
+
+    function fmtPct(n, signed = true) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+      const pct = n * 100;
+      const prefix = signed && pct > 0 ? "+" : "";
+      return prefix + pct.toFixed(1) + "%";
+    }
+
+    function fmtInt(n) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+      const locale = state.currency === "₹" ? "en-IN" : "en-US";
+      return Math.round(n).toLocaleString(locale);
+    }
+
+    function findCol(raw, patterns) {
+      const keys = Object.keys(raw);
+      for (const pat of patterns) {
+        const found = keys.find(k => pat.test(k));
+        if (found !== undefined && raw[found] !== undefined && raw[found] !== "") {
+          return raw[found];
+        }
+      }
+      return null;
+    }
+
+    function normalizeStockRow(raw, sheetName, idx) {
+      const name = findCol(raw, [/^stock\s*name$/i, /^company/i, /^name$/i]) || `Stock ${idx + 1}`;
+      const symbol = findCol(raw, [/symbol/i, /ticker/i]) || "—";
+      const category = findCol(raw, [/market\s*cap\s*cat/i, /category/i, /cap\s*tier/i]) || sheetName;
+      const currentPrice = toNum(findCol(raw, [/current\s*share\s*price/i, /current\s*price/i, /^price/i]));
+      const avgTarget = toNum(findCol(raw, [/average\s*analyst\s*target/i, /avg.*target/i, /target\s*price/i]));
+      let avgUpsideAmt = toNum(findCol(raw, [/average\s*potential\s*earning\s*\([₹$]/i, /potential\s*earning\s*\([₹$]/i]));
+      let avgUpsidePct = normalizePct(findCol(raw, [/average\s*potential\s*earning\s*\(%/i, /upside.*%/i]));
+      if (avgUpsideAmt === null && currentPrice !== null && avgTarget !== null) {
+        avgUpsideAmt = avgTarget - currentPrice;
+      }
+      if (avgUpsidePct === null && currentPrice && avgTarget !== null) {
+        avgUpsidePct = (avgTarget - currentPrice) / currentPrice;
+      }
+      // Guard if someone uploaded already-scaled percentage like 34.5 instead of 0.345
+      if (avgUpsidePct !== null && currentPrice && avgTarget !== null) {
+        const expected = (avgTarget - currentPrice) / currentPrice;
+        if (Math.abs(avgUpsidePct - expected * 100) < 1 && Math.abs(expected) < 5) {
+          avgUpsidePct = avgUpsidePct / 100;
+        }
+      }
+
+      const high52w = toNum(findCol(raw, [/52-?week\s*high\s*\(/i, /52-?week\s*high$/i, /52w\s*high/i]));
+      let earn52wAmt = toNum(findCol(raw, [/potential\s*52-?week\s*earning\s*\([₹$]/i]));
+      let earn52wPct = normalizePct(findCol(raw, [/potential\s*52-?week\s*earning\s*\(%/i]));
+      if (earn52wAmt === null && currentPrice !== null && high52w !== null) {
+        earn52wAmt = high52w - currentPrice;
+      }
+      if (earn52wPct === null && currentPrice && high52w !== null) {
+        earn52wPct = (high52w - currentPrice) / currentPrice;
+      }
+      if (earn52wPct !== null && currentPrice && high52w !== null) {
+        const expected52 = (high52w - currentPrice) / currentPrice;
+        if (Math.abs(earn52wPct - expected52 * 100) < 1 && Math.abs(expected52) < 5) {
+          earn52wPct = earn52wPct / 100;
+        }
+      }
+
+      const highTarget = toNum(findCol(raw, [/highest\s*target/i, /high\s*target/i]));
+      const lowTarget = toNum(findCol(raw, [/lowest\s*target/i, /low\s*target/i]));
+
+      const strongBuy = toNum(findCol(raw, [/strong\s*buy\s*count/i, /^strong\s*buy$/i])) || 0;
+      const buy = toNum(findCol(raw, [/^buy\s*count$/i, /^buy$/i])) || 0;
+      const hold = toNum(findCol(raw, [/^hold\s*count$/i, /^hold$/i])) || 0;
+      const sell = toNum(findCol(raw, [/^sell\s*count$/i, /^sell$/i])) || 0;
+      const strongSell = toNum(findCol(raw, [/strong\s*sell\s*count/i, /^strong\s*sell$/i])) || 0;
+      let totalAnalysts = toNum(findCol(raw, [/total\s*analyst/i, /analyst\s*count/i]));
+      const sumAnalysts = strongBuy + buy + hold + sell + strongSell;
+      if (totalAnalysts === null || totalAnalysts === 0) totalAnalysts = sumAnalysts;
+
+      let buyStrongBuyPct = normalizeConsensusPct(findCol(raw, [/buy\s*\+\s*strong\s*buy/i]));
+      if (buyStrongBuyPct === null && totalAnalysts > 0) {
+        buyStrongBuyPct = (strongBuy + buy) / totalAnalysts;
+      }
+
+      const rating = findCol(raw, [/consensus\s*rating/i, /^rating$/i]) || "—";
+      const priceDate = findCol(raw, [/current\s*price\s*date/i]) || "—";
+      const targetDate = findCol(raw, [/analyst\s*target\s*data\s*date/i, /target.*date/i]) || "—";
+      const high52wDate = findCol(raw, [/52-?week\s*high\s*date/i]) || "—";
+      const screener = findCol(raw, [/source\s*screener/i, /screener/i]) || "—";
+      const sourceUrl = findCol(raw, [/source\s*url/i, /^url$/i]) || "";
+      const notes = findCol(raw, [/verification\s*notes/i, /notes/i]) || "";
+      const orderBookRaw = findCol(raw, [/order\s*book/i]);
+      const orderBookNum = toNum(orderBookRaw);
+
+      const peakPriceTarget = toNum(findCol(raw, [/peak\s*price\s*target/i, /^peak\s*price$/i, /peak\s*target$/i]));
+      let peakTargetGainAmt = toNum(findCol(raw, [/peak\s*target\s*gain(?!\s*%)(?!\s*\(%)/i]));
+      let peakTargetGainPct = normalizePct(findCol(raw, [/peak\s*target\s*gain\s*%/i, /peak\s*target\s*gain\s*\(%/i]));
+      if (peakTargetGainAmt === null && currentPrice !== null && peakPriceTarget !== null) {
+        peakTargetGainAmt = peakPriceTarget - currentPrice;
+      }
+      if (peakTargetGainPct === null && currentPrice && peakPriceTarget !== null) {
+        peakTargetGainPct = (peakPriceTarget - currentPrice) / currentPrice;
+      }
+      if (peakTargetGainPct !== null && currentPrice && peakPriceTarget !== null) {
+        const expectedPeak = (peakPriceTarget - currentPrice) / currentPrice;
+        if (Math.abs(peakTargetGainPct - expectedPeak * 100) < 1 && Math.abs(expectedPeak) < 5) {
+          peakTargetGainPct = peakTargetGainPct / 100;
+        }
+      }
+
+      return {
+        id: `${sheetName}__${symbol}__${idx}`,
+        sheetName,
+        name: String(name),
+        symbol: String(symbol),
+        category: String(category),
+        currentPrice,
+        avgTarget,
+        avgUpsideAmt,
+        avgUpsidePct,
+        high52w,
+        earn52wAmt,
+        earn52wPct,
+        highTarget,
+        lowTarget,
+        strongBuy,
+        buy,
+        hold,
+        sell,
+        strongSell,
+        totalAnalysts,
+        buyStrongBuyPct,
+        rating: String(rating),
+        priceDate: String(priceDate),
+        targetDate: String(targetDate),
+        high52wDate: String(high52wDate),
+        screener: String(screener),
+        sourceUrl: String(sourceUrl),
+        notes: String(notes),
+        orderBookRaw: orderBookRaw !== null && orderBookRaw !== undefined ? String(orderBookRaw) : "—",
+        orderBookNum,
+        peakPriceTarget,
+        peakTargetGainAmt,
+        peakTargetGainPct,
+        raw
+      };
+    }
+
+    function detectCurrency(headers) {
+      const joined = headers.join(" ");
+      if (joined.includes("$") && !joined.includes("₹")) return "$";
+      return "₹";
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = type === "error"
+        ? "bg-rose-600 text-white"
+        : type === "info"
+        ? "bg-slate-800 text-white"
+        : "bg-emerald-600 text-white";
+      toast.className = `pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium shadow-lg transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function loadWorkbookData(fileName, rawSheets, readMeRows, isSample = false) {
+      const normalizedSheets = {};
+      const headerSet = new Set();
+
+      Object.entries(rawSheets).forEach(([sheetName, rows]) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        rows.forEach(r => Object.keys(r).forEach(k => headerSet.add(k)));
+        normalizedSheets[sheetName] = rows.map((r, i) => normalizeStockRow(r, sheetName, i));
+      });
+
+      state.fileName = fileName;
+      state.sheets = normalizedSheets;
+      state.allHeaders = Array.from(headerSet);
+      state.currency = detectCurrency(state.allHeaders);
+      state.readMe = readMeRows || [];
+      state.activeTab = "ALL";
+      state.currentPage = 1;
+      state.search = "";
+      state.ratingFilter = "ALL";
+      state.minConsensus = 0;
+      state.orderBookOnly = false;
+
+      document.getElementById("searchInput").value = "";
+      document.getElementById("consensusFilter").value = "0";
+      document.getElementById("orderBookOnlyToggle").checked = false;
+
+      const total = getAllStocks().length;
+      const badge = document.getElementById("activeFileBadge");
+      badge.textContent = isSample
+        ? `Sample: ${fileName} (${total} stocks)`
+        : `Uploaded: ${fileName} (${total} stocks)`;
+      badge.className = isSample
+        ? "inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-500/30"
+        : "inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30";
+
+      document.getElementById("workbookSubtitle").textContent =
+        `${fileName} • ${total} stocks across ${Object.keys(normalizedSheets).length} sheets`;
+
+      populateRatingFilter();
+      renderAll();
+    }
+
+    function getAllStocks() {
+      return Object.values(state.sheets).flat();
+    }
+
+    function getFilteredStocks() {
+      let list = state.activeTab === "ALL"
+        ? getAllStocks()
+        : (state.sheets[state.activeTab] || []);
+
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        list = list.filter(s =>
+          s.name.toLowerCase().includes(q) ||
+          s.symbol.toLowerCase().includes(q) ||
+          s.category.toLowerCase().includes(q) ||
+          s.screener.toLowerCase().includes(q) ||
+          s.notes.toLowerCase().includes(q)
+        );
+      }
+
+      if (state.ratingFilter !== "ALL") {
+        list = list.filter(s => s.rating.toLowerCase() === state.ratingFilter.toLowerCase());
+      }
+
+      if (state.minConsensus > 0) {
+        list = list.filter(s => (s.buyStrongBuyPct ?? -1) >= state.minConsensus - 0.0001);
+      }
+
+      if (state.orderBookOnly) {
+        list = list.filter(s => s.orderBookNum !== null);
+      }
+
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      const key = state.sortKey;
+      list = [...list].sort((a, b) => {
+        const va = a[key];
+        const vb = b[key];
+        if (va === null || va === undefined) return 1;
+        if (vb === null || vb === undefined) return -1;
+        if (typeof va === "string" && typeof vb === "string") {
+          return va.localeCompare(vb) * dir;
+        }
+        return (va - vb) * dir;
+      });
+
+      return list;
+    }
+
+    function populateRatingFilter() {
+      const sel = document.getElementById("ratingFilter");
+      const ratings = Array.from(new Set(getAllStocks().map(s => s.rating).filter(r => r && r !== "—")));
+      sel.innerHTML = `<option value="ALL">All Ratings</option>` +
+        ratings.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+      sel.value = "ALL";
+    }
+
+    // Parse uploaded Excel file via SheetJS
+    function handleFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const rawSheets = {};
+          let readMeRows = [];
+
+          workbook.SheetNames.forEach(name => {
+            const ws = workbook.Sheets[name];
+            if (/^read\s*me$/i.test(name.trim())) {
+              const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+              readMeRows = aoa
+                .map(row => row.filter(cell => cell !== null && cell !== ""))
+                .filter(row => row.length > 0);
+            } else {
+              const jsonRows = XLSX.utils.sheet_to_json(ws, { defval: null });
+              const validRows = jsonRows.filter(row => {
+                const vals = Object.values(row);
+                return vals.some(v => v !== null && String(v).trim() !== "");
+              });
+              if (validRows.length > 0) {
+                rawSheets[name] = validRows;
+              }
+            }
+          });
+
+          const totalLoaded = Object.values(rawSheets).reduce((acc, arr) => acc + arr.length, 0);
+          if (totalLoaded === 0) {
+            showToast("No stock rows found in the uploaded file.", "error");
+            return;
+          }
+
+          loadWorkbookData(file.name, rawSheets, readMeRows, false);
+          showToast(`Loaded ${totalLoaded} stocks from ${file.name}`, "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Could not parse Excel file. Please upload a valid .xlsx, .xls, or .csv file.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Inline SVG Row Chart 1: Price vs. Target Range & 52W High
+    function buildPriceRangeSvg(s) {
+      const points = [s.currentPrice, s.avgTarget, s.high52w, s.lowTarget, s.highTarget, s.peakPriceTarget].filter(v => v !== null && Number.isFinite(v));
+      if (points.length < 2) {
+        return `<span class="text-[11px] text-slate-400">Insufficient price data</span>`;
+      }
+      const minV = Math.min(...points);
+      const maxV = Math.max(...points);
+      const pad = (maxV - minV) * 0.12 || maxV * 0.1 || 1;
+      const lo = Math.max(0, minV - pad);
+      const hi = maxV + pad;
+      const span = hi - lo || 1;
+
+      const W = 176;
+      const H = 36;
+      const padX = 8;
+      const trackW = W - padX * 2;
+      const xPos = (v) => padX + ((v - lo) / span) * trackW;
+
+      const curX = s.currentPrice !== null ? xPos(s.currentPrice) : null;
+      const tgtX = s.avgTarget !== null ? xPos(s.avgTarget) : null;
+      const h52X = s.high52w !== null ? xPos(s.high52w) : null;
+      const lowTX = s.lowTarget !== null ? xPos(s.lowTarget) : null;
+      const highTX = s.highTarget !== null ? xPos(s.highTarget) : null;
+      const peakX = s.peakPriceTarget !== null ? xPos(s.peakPriceTarget) : null;
+
+      const isUpside = (s.avgUpsidePct ?? 0) >= 0;
+      const targetColor = isUpside ? "#10b981" : "#f43f5e";
+
+      const isDark = state.theme === "dark";
+      const trackStroke = isDark ? "#334155" : "#e2e8f0";
+      const rangeFill = isDark ? "#475569" : "#cbd5e1";
+      const markerStroke = isDark ? "#0f172a" : "#ffffff";
+      const curFill = isDark ? "#818cf8" : "#4f46e5";
+
+      let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="overflow-visible block">`;
+      // Base track
+      svg += `<line x1="${padX}" y1="18" x2="${W - padX}" y2="18" stroke="${trackStroke}" stroke-width="4" stroke-linecap="round"/>`;
+
+      // Analyst Low-High target range band
+      if (lowTX !== null && highTX !== null && highTX > lowTX) {
+        svg += `<rect x="${lowTX.toFixed(1)}" y="13" width="${(highTX - lowTX).toFixed(1)}" height="10" rx="4" fill="${rangeFill}" fill-opacity="0.7"/>`;
+      }
+
+      // Connector from current to avg target
+      if (curX !== null && tgtX !== null) {
+        const x1 = Math.min(curX, tgtX);
+        const w = Math.max(2, Math.abs(tgtX - curX));
+        svg += `<rect x="${x1.toFixed(1)}" y="16" width="${w.toFixed(1)}" height="4" rx="2" fill="${targetColor}" fill-opacity="0.85"/>`;
+      }
+
+      // 52W High tick
+      if (h52X !== null) {
+        svg += `<line x1="${h52X.toFixed(1)}" y1="7" x2="${h52X.toFixed(1)}" y2="29" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>`;
+      }
+
+      // Peak Price Target tick
+      if (peakX !== null) {
+        svg += `<line x1="${peakX.toFixed(1)}" y1="6" x2="${peakX.toFixed(1)}" y2="30" stroke="#a855f7" stroke-width="2" stroke-dasharray="2.5 1.5" stroke-linecap="round"/>`;
+      }
+
+      // Avg Target diamond
+      if (tgtX !== null) {
+        const tx = tgtX.toFixed(1);
+        svg += `<polygon points="${tx},11 ${(tgtX + 5).toFixed(1)},18 ${tx},25 ${(tgtX - 5).toFixed(1)},18" fill="${targetColor}" stroke="${markerStroke}" stroke-width="1.2"/>`;
+      }
+
+      // Current Price dot
+      if (curX !== null) {
+        svg += `<circle cx="${curX.toFixed(1)}" cy="18" r="4.5" fill="${curFill}" stroke="${markerStroke}" stroke-width="1.5"/>`;
+      }
+
+      // Min/Max subtle labels
+      svg += `<text x="${padX}" y="34" font-size="8.5" fill="#94a3b8">${escapeHtml(fmtCurrency(minV))}</text>`;
+      svg += `<text x="${W - padX}" y="34" font-size="8.5" fill="#94a3b8" text-anchor="end">${escapeHtml(fmtCurrency(maxV))}</text>`;
+      svg += `</svg>`;
+
+      const tip = [
+        `<strong>${escapeHtml(s.symbol)} Price Levels</strong>`,
+        `Current: ${fmtCurrency(s.currentPrice)}`,
+        `Avg Target: ${fmtCurrency(s.avgTarget)} (${fmtPct(s.avgUpsidePct)})`,
+        `52W High: ${fmtCurrency(s.high52w)} (${fmtPct(s.earn52wPct)})`,
+        s.peakPriceTarget !== null
+          ? `Peak Price Target: ${fmtCurrency(s.peakPriceTarget)} (Gain: ${fmtSignedCurrency(s.peakTargetGainAmt)}, ${fmtPct(s.peakTargetGainPct)})`
+          : null,
+        (s.lowTarget !== null || s.highTarget !== null)
+          ? `Target Range: ${fmtCurrency(s.lowTarget)} – ${fmtCurrency(s.highTarget)}`
+          : null
+      ].filter(Boolean).join("<br/>");
+
+      return `<div class="svg-tip-trigger inline-block cursor-pointer" data-tip="${escapeHtml(tip)}">${svg}</div>`;
+    }
+
+    // Inline SVG Row Chart 2: 5-Tier Analyst Consensus Stacked Bar
+    function buildAnalystBarSvg(s) {
+      const total = s.totalAnalysts || (s.strongBuy + s.buy + s.hold + s.sell + s.strongSell);
+      if (!total) {
+        return `<span class="text-[11px] text-slate-400">No analyst data</span>`;
+      }
+      const W = 148;
+      const H = 10;
+      const segs = [
+        { val: s.strongBuy, color: "#059669", label: "Strong Buy" },
+        { val: s.buy, color: "#34d399", label: "Buy" },
+        { val: s.hold, color: "#fbbf24", label: "Hold" },
+        { val: s.sell, color: "#fb923c", label: "Sell" },
+        { val: s.strongSell, color: "#f43f5e", label: "Strong Sell" }
+      ];
+
+      let x = 0;
+      let rects = "";
+      segs.forEach(seg => {
+        if (seg.val > 0) {
+          const w = (seg.val / total) * W;
+          rects += `<rect x="${x.toFixed(1)}" y="0" width="${Math.max(1.5, w).toFixed(1)}" height="${H}" fill="${seg.color}"/>`;
+          x += w;
+        }
+      });
+
+      const pctText = fmtPct(s.buyStrongBuyPct, false);
+      const tip = [
+        `<strong>${escapeHtml(s.symbol)} Consensus (${total} analysts)</strong>`,
+        `Strong Buy: ${s.strongBuy} &nbsp;|&nbsp; Buy: ${s.buy}`,
+        `Hold: ${s.hold} &nbsp;|&nbsp; Sell: ${s.sell} &nbsp;|&nbsp; Strong Sell: ${s.strongSell}`,
+        `Buy + Strong Buy: <strong>${pctText}</strong>`
+      ].join("<br/>");
+
+      return `
+        <div class="svg-tip-trigger inline-flex flex-col gap-1 cursor-pointer" data-tip="${escapeHtml(tip)}">
+          <div class="flex items-center justify-between text-[11px] leading-none">
+            <span class="font-semibold text-slate-800 dark:text-slate-100">${pctText}</span>
+            <span class="text-slate-400">${total} analysts</span>
+          </div>
+          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 block">
+            ${rects}
+          </svg>
+        </div>
+      `;
+    }
+
+    function capBadgeHtml(cat) {
+      const c = String(cat).toLowerCase();
+      if (c.includes("large")) return `<span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-500/30">Large Cap</span>`;
+      if (c.includes("mid")) return `<span class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/20 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-500/30">Mid Cap</span>`;
+      if (c.includes("small")) return `<span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30">Small Cap</span>`;
+      return `<span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(cat)}</span>`;
+    }
+
+    function ratingBadgeHtml(rating) {
+      const r = String(rating).toLowerCase();
+      if (r.includes("strong buy")) return `<span class="inline-flex rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">Strong Buy</span>`;
+      if (r.includes("buy")) return `<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">Buy</span>`;
+      if (r.includes("hold") || r.includes("neutral")) return `<span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30">${escapeHtml(rating)}</span>`;
+      if (r.includes("sell")) return `<span class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-500/30">${escapeHtml(rating)}</span>`;
+      return `<span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(rating)}</span>`;
+    }
+
+    function upsideBadgeHtml(pct) {
+      if (pct === null || !Number.isFinite(pct)) return `<span class="text-slate-400">—</span>`;
+      const cls = pct >= 0.25
+        ? "bg-emerald-100 text-emerald-800 font-bold dark:bg-emerald-950/80 dark:text-emerald-300"
+        : pct >= 0
+        ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/50 dark:text-emerald-400"
+        : "bg-rose-50 text-rose-700 font-semibold dark:bg-rose-950/60 dark:text-rose-400";
+      return `<span class="inline-flex rounded-md px-1.5 py-0.5 text-[11px] ${cls}">${fmtPct(pct)}</span>`;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("categoryTabs");
+      const allCount = getAllStocks().length;
+      const tabs = [{ key: "ALL", label: "All Stocks", count: allCount }];
+      Object.entries(state.sheets).forEach(([name, rows]) => {
+        tabs.push({ key: name, label: name, count: rows.length });
+      });
+      if (state.readMe.length > 0) {
+        tabs.push({ key: "README", label: "Read Me & Methodology", count: null });
+      }
+
+      container.innerHTML = tabs.map(t => {
+        const active = state.activeTab === t.key;
+        const cls = active
+          ? "border-b-2 border-indigo-600 text-indigo-700 bg-white rounded-t-lg font-semibold dark:border-indigo-400 dark:text-indigo-300 dark:bg-slate-900"
+          : "border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 rounded-t-lg font-medium dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70";
+        const countPill = t.count !== null
+          ? `<span class="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300' : 'bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}">${t.count}</span>`
+          : "";
+        return `<button type="button" data-tab="${escapeHtml(t.key)}" class="tab-btn px-3.5 py-2.5 text-xs transition ${cls}">${escapeHtml(t.label)}${countPill}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          state.currentPage = 1;
+          renderAll();
+        });
+      });
+    }
+
+    function renderKpis(filtered) {
+      const totalEl = document.getElementById("kpiTotalStocks");
+      const capEl = document.getElementById("kpiCapBreakdown");
+      const avgUpEl = document.getElementById("kpiAvgUpside");
+      const avg52El = document.getElementById("kpiAvg52W");
+      const avgConEl = document.getElementById("kpiAvgConsensus");
+      const sbEl = document.getElementById("kpiStrongBuyCount");
+      const topEl = document.getElementById("kpiTopStock");
+      const topSubEl = document.getElementById("kpiTopStockSub");
+      const topCard = document.getElementById("kpiTopCard");
+
+      totalEl.textContent = filtered.length.toLocaleString();
+      if (filtered.length === 0) {
+        capEl.textContent = "No matching stocks";
+        avgUpEl.textContent = "—";
+        avg52El.textContent = "Avg 52W High Room: —";
+        avgConEl.textContent = "—";
+        sbEl.textContent = "Strong Buy Rated: —";
+        topEl.textContent = "—";
+        topSubEl.textContent = "No data";
+        topCard.onclick = null;
+        return;
+      }
+
+      const capCounts = {};
+      filtered.forEach(s => {
+        capCounts[s.sheetName] = (capCounts[s.sheetName] || 0) + 1;
+      });
+      capEl.textContent = Object.entries(capCounts).map(([k, v]) => `${k}: ${v}`).join(" • ");
+
+      const upsides = filtered.map(s => s.avgUpsidePct).filter(v => v !== null && Number.isFinite(v));
+      const avgUp = upsides.length ? upsides.reduce((a, b) => a + b, 0) / upsides.length : null;
+      avgUpEl.textContent = fmtPct(avgUp);
+      avgUpEl.className = `mt-2 text-2xl font-bold tracking-tight ${(avgUp ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+
+      const room52 = filtered.map(s => s.earn52wPct).filter(v => v !== null && Number.isFinite(v));
+      const avg52 = room52.length ? room52.reduce((a, b) => a + b, 0) / room52.length : null;
+      const peakGains = filtered.map(s => s.peakTargetGainPct).filter(v => v !== null && Number.isFinite(v));
+      const avgPeak = peakGains.length ? peakGains.reduce((a, b) => a + b, 0) / peakGains.length : null;
+      avg52El.textContent = avgPeak !== null
+        ? `52W Room: ${fmtPct(avg52)} • Avg Peak Gain: ${fmtPct(avgPeak)}`
+        : `Avg 52W High Room: ${fmtPct(avg52)}`;
+
+      const cons = filtered.map(s => s.buyStrongBuyPct).filter(v => v !== null && Number.isFinite(v));
+      const avgCon = cons.length ? cons.reduce((a, b) => a + b, 0) / cons.length : null;
+      avgConEl.textContent = fmtPct(avgCon, false);
+
+      const sbCount = filtered.filter(s => s.rating.toLowerCase().includes("strong buy")).length;
+      const obCount = filtered.filter(s => s.orderBookNum !== null).length;
+      sbEl.textContent = `Strong Buy: ${sbCount} • With Order Book: ${obCount}`;
+
+      const topStock = [...filtered]
+        .filter(s => s.avgUpsidePct !== null)
+        .sort((a, b) => b.avgUpsidePct - a.avgUpsidePct)[0];
+      if (topStock) {
+        topEl.textContent = `${topStock.symbol} (${fmtPct(topStock.avgUpsidePct)})`;
+        topSubEl.textContent = `${topStock.name} • Click for charts`;
+        topCard.onclick = () => openStockModal(topStock);
+      } else {
+        topEl.textContent = "—";
+        topSubEl.textContent = "—";
+        topCard.onclick = null;
+      }
+    }
+
+    function renderOverviewCharts(filtered) {
+      const section = document.getElementById("overviewChartsSection");
+      if (state.activeTab === "README" || filtered.length === 0) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+      document.getElementById("overviewScopeLabel").textContent =
+        `${state.activeTab === "ALL" ? "All Caps" : state.activeTab} (${filtered.length} stocks)`;
+
+      // Chart 1: Top 12 by Upside %
+      const top12 = [...filtered]
+        .filter(s => s.avgUpsidePct !== null)
+        .sort((a, b) => b.avgUpsidePct - a.avgUpsidePct)
+        .slice(0, 12);
+
+      const ct = getChartTheme();
+      const ctx1 = document.getElementById("topUpsideChart").getContext("2d");
+      if (topUpsideChartInst) topUpsideChartInst.destroy();
+      topUpsideChartInst = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: top12.map(s => s.symbol),
+          datasets: [
+            {
+              label: "Avg Target Upside (%)",
+              data: top12.map(s => Number(((s.avgUpsidePct || 0) * 100).toFixed(1))),
+              backgroundColor: state.theme === "dark" ? "#818cf8" : "#4f46e5",
+              borderRadius: 4
+            },
+            {
+              label: "52W High Potential (%)",
+              data: top12.map(s => Number(((s.earn52wPct || 0) * 100).toFixed(1))),
+              backgroundColor: "#f59e0b",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, color: ct.textColor, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const s = top12[items[0].dataIndex];
+                  return `${s.name} (${s.symbol})`;
+                },
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+              }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: ct.gridColor },
+              ticks: { color: ct.textColor, callback: v => v + "%", font: { size: 10 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: ct.textColor, font: { size: 10 } }
+            }
+          }
+        }
+      });
+
+      // Chart 2: Cap Tier & Consensus Breakdown
+      const ctx2 = document.getElementById("capConsensusChart").getContext("2d");
+      if (capConsensusChartInst) capConsensusChartInst.destroy();
+
+      const sheetNames = Array.from(new Set(filtered.map(s => s.sheetName)));
+      const sbCounts = sheetNames.map(sh => filtered.filter(s => s.sheetName === sh && s.rating.toLowerCase().includes("strong buy")).length);
+      const buyCounts = sheetNames.map(sh => filtered.filter(s => s.sheetName === sh && s.rating.toLowerCase() === "buy").length);
+      const otherCounts = sheetNames.map(sh => filtered.filter(s => s.sheetName === sh && !s.rating.toLowerCase().includes("buy")).length);
+
+      capConsensusChartInst = new Chart(ctx2, {
+        type: "bar",
+        data: {
+          labels: sheetNames,
+          datasets: [
+            { label: "Strong Buy", data: sbCounts, backgroundColor: "#059669", borderRadius: 4 },
+            { label: "Buy", data: buyCounts, backgroundColor: "#34d399", borderRadius: 4 },
+            { label: "Hold / Neutral", data: otherCounts, backgroundColor: "#fbbf24", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, color: ct.textColor, font: { size: 11 } } }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { color: ct.textColor, font: { size: 11 } } },
+            y: { stacked: true, grid: { color: ct.gridColor }, ticks: { color: ct.textColor, precision: 0, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function sortIndicator(key) {
+      if (state.sortKey !== key) return `<span class="text-slate-300 dark:text-slate-600">↕</span>`;
+      return state.sortDir === "asc"
+        ? `<span class="text-indigo-600 dark:text-indigo-400">↑</span>`
+        : `<span class="text-indigo-600 dark:text-indigo-400">↓</span>`;
+    }
+
+    function renderTable(filtered) {
+      const tableContainer = document.getElementById("tableContainer");
+      const emptyState = document.getElementById("emptyState");
+      const readMeContainer = document.getElementById("readMeContainer");
+      const filterToolbar = document.getElementById("filterToolbar");
+      const chartLegendBar = document.getElementById("chartLegendBar");
+      const paginationFooter = document.getElementById("paginationFooter");
+
+      if (state.activeTab === "README") {
+        tableContainer.classList.add("hidden");
+        emptyState.classList.add("hidden");
+        filterToolbar.classList.add("hidden");
+        chartLegendBar.classList.add("hidden");
+        paginationFooter.classList.add("hidden");
+        readMeContainer.classList.remove("hidden");
+        renderReadMe();
+        return;
+      }
+
+      readMeContainer.classList.add("hidden");
+      filterToolbar.classList.remove("hidden");
+
+      if (filtered.length === 0) {
+        tableContainer.classList.add("hidden");
+        chartLegendBar.classList.add("hidden");
+        paginationFooter.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+        emptyState.classList.add("flex");
+        const hasAnyData = getAllStocks().length > 0;
+        document.getElementById("emptyStateTitle").textContent = hasAnyData
+          ? "No stocks match your current filters"
+          : "No Excel file loaded";
+        document.getElementById("emptyStateDesc").textContent = hasAnyData
+          ? "Try clearing your search term or relaxing the consensus/order book filters."
+          : "Upload an Excel workbook (.xlsx) using the file input above or load the attached sample workbook.";
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      emptyState.classList.remove("flex");
+      tableContainer.classList.remove("hidden");
+      chartLegendBar.classList.remove("hidden");
+      paginationFooter.classList.remove("hidden");
+
+      // Pagination
+      const pageSize = state.pageSize === "ALL" ? filtered.length : Number(state.pageSize);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+      const startIdx = (state.currentPage - 1) * pageSize;
+      const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+
+      if (state.viewMode === "compact") {
+        thead.innerHTML = `
+          <tr>
+            <th class="px-3.5 py-3 w-10">#</th>
+            <th class="px-3.5 py-3 min-w-[210px]"><button type="button" class="sort-btn" data-sort="name">Stock ${sortIndicator("name")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="currentPrice">Current ${sortIndicator("currentPrice")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="avgTarget">Avg Target ${sortIndicator("avgTarget")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="avgUpsidePct">Upside ${sortIndicator("avgUpsidePct")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="peakPriceTarget">Peak Target ${sortIndicator("peakPriceTarget")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="peakTargetGainAmt">Peak Gain ${sortIndicator("peakTargetGainAmt")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="earn52wPct">52W High ${sortIndicator("earn52wPct")}</button></th>
+            <th class="px-3.5 py-3 min-w-[195px]">Price &amp; Target Chart</th>
+            <th class="px-3.5 py-3 min-w-[170px]"><button type="button" class="sort-btn" data-sort="buyStrongBuyPct">Analyst Chart ${sortIndicator("buyStrongBuyPct")}</button></th>
+            <th class="px-3.5 py-3"><button type="button" class="sort-btn" data-sort="rating">Rating ${sortIndicator("rating")}</button></th>
+            <th class="px-3.5 py-3 text-right"><button type="button" class="sort-btn" data-sort="orderBookNum">Order Book ${sortIndicator("orderBookNum")}</button></th>
+            <th class="px-3.5 py-3 text-center">Details</th>
+          </tr>
+        `;
+
+        tbody.innerHTML = pageRows.map((s, i) => `
+          <tr class="stock-row group cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30" data-stock-id="${escapeHtml(s.id)}">
+            <td class="px-3.5 py-3 font-mono text-[11px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
+            <td class="px-3.5 py-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300 leading-snug">${escapeHtml(s.name)}</div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">${escapeHtml(s.symbol)}</span>
+                    ${capBadgeHtml(s.category)}
+                    ${s.sourceUrl ? `<a href="${escapeHtml(s.sourceUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-0.5 text-[10px] font-medium text-indigo-600 hover:underline dark:text-indigo-400" title="Open source page">Source ↗</a>` : ""}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="px-3.5 py-3 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">${fmtCurrency(s.currentPrice)}</td>
+            <td class="px-3.5 py-3 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+              <div>${fmtCurrency(s.avgTarget)}</div>
+              <div class="text-[10px] text-slate-400">${fmtSignedCurrency(s.avgUpsideAmt)}</div>
+            </td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">${upsideBadgeHtml(s.avgUpsidePct)}</td>
+            <td class="px-3.5 py-3 text-right font-mono font-semibold text-purple-700 dark:text-purple-300 whitespace-nowrap">${fmtCurrency(s.peakPriceTarget)}</td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              ${s.peakTargetGainAmt !== null
+                ? `<div class="font-mono font-medium ${(s.peakTargetGainAmt ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtSignedCurrency(s.peakTargetGainAmt)}</div>
+                   <div class="mt-0.5">${upsideBadgeHtml(s.peakTargetGainPct)}</div>`
+                : `<span class="text-slate-400">—</span>`}
+            </td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              <div class="font-mono text-slate-700 dark:text-slate-300">${fmtCurrency(s.high52w)}</div>
+              <div class="text-[10px] ${(s.earn52wPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.earn52wPct)}</div>
+            </td>
+            <td class="px-3.5 py-2.5">${buildPriceRangeSvg(s)}</td>
+            <td class="px-3.5 py-2.5">${buildAnalystBarSvg(s)}</td>
+            <td class="px-3.5 py-3 whitespace-nowrap">${ratingBadgeHtml(s.rating)}</td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              ${s.orderBookNum !== null
+                ? `<span class="inline-flex rounded-md bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-600/20 dark:bg-teal-950/70 dark:text-teal-300 dark:ring-teal-500/30">${state.currency}${fmtInt(s.orderBookNum)} Cr</span>`
+                : `<span class="text-[11px] text-slate-400 dark:text-slate-500">${escapeHtml(s.orderBookRaw)}</span>`}
+            </td>
+            <td class="px-3.5 py-3 text-center">
+              <button type="button" class="open-modal-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300" data-stock-id="${escapeHtml(s.id)}">
+                Charts
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      } else {
+        // ALL COLUMNS VIEW: displays inline charts + every single column from the Excel file
+        const headers = state.allHeaders;
+        thead.innerHTML = `
+          <tr>
+            <th class="px-3 py-3">#</th>
+            <th class="px-3 py-3 min-w-[190px]">Price Chart</th>
+            <th class="px-3 py-3 min-w-[165px]">Analyst Chart</th>
+            ${headers.map(h => `<th class="px-3 py-3 whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
+          </tr>
+        `;
+
+        tbody.innerHTML = pageRows.map((s, i) => `
+          <tr class="stock-row cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30" data-stock-id="${escapeHtml(s.id)}">
+            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
+            <td class="px-3 py-2">${buildPriceRangeSvg(s)}</td>
+            <td class="px-3 py-2">${buildAnalystBarSvg(s)}</td>
+            ${headers.map(h => {
+              const v = s.raw[h];
+              if (v === null || v === undefined || v === "") return `<td class="px-3 py-2.5 text-slate-300 dark:text-slate-600">—</td>`;
+              if (/url/i.test(h) && /^https?:\/\//i.test(String(v))) {
+                return `<td class="px-3 py-2.5 whitespace-nowrap"><a href="${escapeHtml(v)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-indigo-600 hover:underline dark:text-indigo-400">Open Link ↗</a></td>`;
+              }
+              if ((/\(%\)/.test(h) || /%\s*$/.test(h)) && typeof v === "number") {
+                const scaled = Math.abs(v) <= 5 ? v : v / 100;
+                return `<td class="px-3 py-2.5 font-mono whitespace-nowrap dark:text-slate-200">${fmtPct(scaled, !/buy\s*\+/i.test(h))}</td>`;
+              }
+              if ((/\([₹$]\)/.test(h) || /peak\s*(price\s*target|target\s*gain)/i.test(h)) && typeof v === "number") {
+                return `<td class="px-3 py-2.5 font-mono whitespace-nowrap dark:text-slate-200">${/gain/i.test(h) ? fmtSignedCurrency(v) : fmtCurrency(v)}</td>`;
+              }
+              if (/notes/i.test(h)) {
+                return `<td class="px-3 py-2.5 min-w-[260px] max-w-xs text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">${escapeHtml(v)}</td>`;
+              }
+              return `<td class="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-200">${escapeHtml(v)}</td>`;
+            }).join("")}
+          </tr>
+        `).join("");
+      }
+
+      // Attach sort listeners
+      thead.querySelectorAll(".sort-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+          } else {
+            state.sortKey = key;
+            state.sortDir = key === "name" || key === "rating" ? "asc" : "desc";
+          }
+          renderAll();
+        });
+      });
+
+      // Attach row click & modal listeners
+      const stockMap = new Map(pageRows.map(s => [s.id, s]));
+      tbody.querySelectorAll(".stock-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const s = stockMap.get(tr.dataset.stockId);
+          if (s) openStockModal(s);
+        });
+      });
+      tbody.querySelectorAll(".open-modal-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const s = stockMap.get(btn.dataset.stockId);
+          if (s) openStockModal(s);
+        });
+      });
+
+      // Attach inline SVG tooltips
+      attachSvgTooltips();
+
+      // Update footer & pagination
+      const endIdx = Math.min(startIdx + pageRows.length, filtered.length);
+      document.getElementById("rowCountSummary").textContent =
+        `Showing ${startIdx + 1}–${endIdx} of ${filtered.length} stocks`;
+
+      const pagEl = document.getElementById("paginationControls");
+      if (totalPages <= 1) {
+        pagEl.innerHTML = "";
+      } else {
+        pagEl.innerHTML = `
+          <button type="button" id="prevPageBtn" ${state.currentPage <= 1 ? "disabled" : ""} class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Prev</button>
+          <span class="px-2 text-xs text-slate-500 dark:text-slate-400">Page ${state.currentPage} of ${totalPages}</span>
+          <button type="button" id="nextPageBtn" ${state.currentPage >= totalPages ? "disabled" : ""} class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Next</button>
+        `;
+        document.getElementById("prevPageBtn").addEventListener("click", () => {
+          if (state.currentPage > 1) { state.currentPage--; renderAll(); }
+        });
+        document.getElementById("nextPageBtn").addEventListener("click", () => {
+          if (state.currentPage < totalPages) { state.currentPage++; renderAll(); }
+        });
+      }
+    }
+
+    function renderReadMe() {
+      const container = document.getElementById("readMeContainer");
+      if (!state.readMe.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500">No Read Me sheet found in this workbook.</p>`;
+        return;
+      }
+      let html = "";
+      state.readMe.forEach((row, idx) => {
+        if (idx === 0 && row.length === 1) {
+          html += `<h2 class="text-base font-bold text-slate-900 dark:text-slate-100">${escapeHtml(row[0])}</h2>`;
+        } else if (idx === 1 && row.length === 1) {
+          html += `<p class="text-xs text-slate-500 dark:text-slate-400 -mt-2">${escapeHtml(row[0])}</p>`;
+        } else if (row.length === 1) {
+          html += `<h3 class="pt-3 text-xs font-bold uppercase tracking-wider text-indigo-700 border-b border-indigo-100 pb-1.5 dark:text-indigo-400 dark:border-indigo-900/60">${escapeHtml(row[0])}</h3>`;
+        } else {
+          const isDisclaimer = String(row[0]).toLowerCase().includes("disclaimer");
+          if (isDisclaimer) {
+            html += `
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 leading-relaxed dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                <strong class="block mb-1">${escapeHtml(row[0])}</strong>
+                ${escapeHtml(row.slice(1).join(" — "))}
+              </div>`;
+          } else {
+            html += `
+              <div class="grid grid-cols-1 gap-1 sm:grid-cols-12 rounded-lg bg-slate-50/80 px-3.5 py-2.5 text-xs dark:bg-slate-800/60">
+                <div class="sm:col-span-3 font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(row[0])}</div>
+                <div class="sm:col-span-9 text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(row.slice(1).join(" • "))}</div>
+              </div>`;
+          }
+        }
+      });
+      container.innerHTML = html;
+    }
+
+    function attachSvgTooltips() {
+      const tooltip = document.getElementById("svgTooltip");
+      document.querySelectorAll(".svg-tip-trigger").forEach(el => {
+        el.addEventListener("mouseenter", (e) => {
+          tooltip.innerHTML = el.dataset.tip;
+          tooltip.style.opacity = "1";
+          positionTooltip(e);
+        });
+        el.addEventListener("mousemove", positionTooltip);
+        el.addEventListener("mouseleave", () => {
+          tooltip.style.opacity = "0";
+        });
+      });
+    }
+
+    function positionTooltip(e) {
+      const tooltip = document.getElementById("svgTooltip");
+      const offset = 14;
+      let left = e.clientX + offset;
+      let top = e.clientY + offset;
+      const rect = tooltip.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 12) left = e.clientX - rect.width - offset;
+      if (top + rect.height > window.innerHeight - 12) top = e.clientY - rect.height - offset;
+      tooltip.style.left = Math.max(8, left) + "px";
+      tooltip.style.top = Math.max(8, top) + "px";
+    }
+
+    // Open Row Detail Modal with 2 interactive Chart.js charts
+    function openStockModal(s) {
+      state.activeModalStock = s;
+      const modal = document.getElementById("stockModal");
+      document.getElementById("modalStockName").textContent = s.name;
+      document.getElementById("modalSymbolBadge").textContent = s.symbol;
+      document.getElementById("modalCapBadge").outerHTML = `<span id="modalCapBadge">${capBadgeHtml(s.category)}</span>`;
+      document.getElementById("modalRatingBadge").outerHTML = `<span id="modalRatingBadge">${ratingBadgeHtml(s.rating)}</span>`;
+
+      document.getElementById("modalSubtitle").innerHTML = `
+        <span>Screener: <strong>${escapeHtml(s.screener)}</strong></span>
+        <span>Price Date: <strong>${escapeHtml(s.priceDate)}</strong></span>
+        <span>Target Date: <strong>${escapeHtml(s.targetDate)}</strong></span>
+        ${s.sourceUrl ? `<a href="${escapeHtml(s.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Open Source Page ↗</a>` : ""}
+      `;
+
+      document.getElementById("modalKpiGrid").innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/60">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Current Share Price</div>
+          <div class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 font-mono">${fmtCurrency(s.currentPrice)}</div>
+          <div class="text-[11px] text-slate-400">As of ${escapeHtml(s.priceDate)}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/60">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Avg Analyst Target</div>
+          <div class="mt-1 text-lg font-bold ${(s.avgUpsidePct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-mono">${fmtCurrency(s.avgTarget)}</div>
+          <div class="text-[11px] font-medium ${(s.avgUpsidePct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtSignedCurrency(s.avgUpsideAmt)} (${fmtPct(s.avgUpsidePct)})</div>
+        </div>
+        <div class="rounded-xl border border-purple-200/80 bg-purple-50/40 p-3 dark:border-purple-900/60 dark:bg-purple-950/30">
+          <div class="text-[11px] text-purple-700 dark:text-purple-300 font-medium">Peak Price Target</div>
+          <div class="mt-1 text-lg font-bold text-purple-900 dark:text-purple-200 font-mono">${fmtCurrency(s.peakPriceTarget)}</div>
+          <div class="text-[11px] font-medium ${(s.peakTargetGainAmt ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${s.peakTargetGainAmt !== null ? `${fmtSignedCurrency(s.peakTargetGainAmt)} (${fmtPct(s.peakTargetGainPct)})` : "—"}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/60">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">52-Week High</div>
+          <div class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 font-mono">${fmtCurrency(s.high52w)}</div>
+          <div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium">Room: ${fmtPct(s.earn52wPct)}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/60">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Buy + Strong Buy</div>
+          <div class="mt-1 text-lg font-bold text-indigo-700 dark:text-indigo-400">${fmtPct(s.buyStrongBuyPct, false)}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">${s.strongBuy + s.buy} of ${s.totalAnalysts} analysts</div>
+        </div>
+      `;
+
+      const notesBox = document.getElementById("modalNotesBox");
+      if (s.notes) {
+        notesBox.classList.remove("hidden");
+        document.getElementById("modalNotesText").textContent = s.notes;
+      } else {
+        notesBox.classList.add("hidden");
+      }
+
+      // Render all raw Excel columns
+      document.getElementById("modalAllFields").innerHTML = Object.entries(s.raw).map(([k, v]) => {
+        let display = v === null || v === undefined || v === "" ? "—" : escapeHtml(v);
+        if (/url/i.test(k) && /^https?:\/\//i.test(String(v))) {
+          display = `<a href="${escapeHtml(v)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline dark:text-indigo-400 break-all">${escapeHtml(v)}</a>`;
+        } else if ((/\(%\)/.test(k) || /%\s*$/.test(k)) && typeof v === "number") {
+          const scaled = Math.abs(v) <= 5 ? v : v / 100;
+          display = fmtPct(scaled, !/buy\s*\+/i.test(k));
+        } else if ((/\([₹$]\)/.test(k) || /peak\s*(price\s*target|target\s*gain)/i.test(k)) && typeof v === "number") {
+          display = /gain/i.test(k) ? fmtSignedCurrency(v) : fmtCurrency(v);
+        }
+        return `
+          <div class="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/50">
+            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">${escapeHtml(k)}</div>
+            <div class="mt-0.5 text-xs font-medium text-slate-800 dark:text-slate-200 break-words">${display}</div>
+          </div>
+        `;
+      }).join("");
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const ct = getChartTheme();
+      // Render Chart.js 1: Price Levels Bar Chart
+      const priceItems = [
+        { label: "Lowest Target", val: s.lowTarget, color: "#94a3b8" },
+        { label: "Current Price", val: s.currentPrice, color: state.theme === "dark" ? "#818cf8" : "#4f46e5" },
+        { label: "Avg Target", val: s.avgTarget, color: (s.avgUpsidePct ?? 0) >= 0 ? "#10b981" : "#f43f5e" },
+        { label: "Peak Target", val: s.peakPriceTarget, color: "#a855f7" },
+        { label: "52W High", val: s.high52w, color: "#f59e0b" },
+        { label: "Highest Target", val: s.highTarget, color: "#059669" }
+      ].filter(item => item.val !== null && Number.isFinite(item.val));
+
+      const ctxP = document.getElementById("modalPriceChart").getContext("2d");
+      if (modalPriceChartInst) modalPriceChartInst.destroy();
+      modalPriceChartInst = new Chart(ctxP, {
+        type: "bar",
+        data: {
+          labels: priceItems.map(i => i.label),
+          datasets: [{
+            label: `Price (${state.currency})`,
+            data: priceItems.map(i => i.val),
+            backgroundColor: priceItems.map(i => i.color),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => fmtCurrency(ctx.parsed.y)
+              }
+            }
+          },
+          scales: {
+            y: { grid: { color: ct.modalGridColor }, ticks: { color: ct.textColor, callback: v => state.currency + v, font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { color: ct.textColor, font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Render Chart.js 2: Analyst Ratings Doughnut
+      const ctxA = document.getElementById("modalAnalystChart").getContext("2d");
+      if (modalAnalystChartInst) modalAnalystChartInst.destroy();
+      modalAnalystChartInst = new Chart(ctxA, {
+        type: "doughnut",
+        data: {
+          labels: ["Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"],
+          datasets: [{
+            data: [s.strongBuy, s.buy, s.hold, s.sell, s.strongSell],
+            backgroundColor: ["#059669", "#34d399", "#fbbf24", "#fb923c", "#f43f5e"],
+            borderWidth: 2,
+            borderColor: ct.doughnutBorder
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, color: ct.textColor, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function closeStockModal() {
+      state.activeModalStock = null;
+      const modal = document.getElementById("stockModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function exportFilteredCsv() {
+      const rows = getFilteredStocks();
+      if (!rows.length) {
+        showToast("No stocks to export.", "info");
+        return;
+      }
+      const headers = state.allHeaders;
+      const csvLines = [
+        headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(","),
+        ...rows.map(s => headers.map(h => {
+          const val = s.raw[h];
+          return `"${(val === null || val === undefined ? "" : String(val)).replace(/"/g, '""')}"`;
+        }).join(","))
+      ];
+      const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `filtered_stocks_${state.activeTab.toLowerCase().replace(/\s+/g, "_")}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${rows.length} stocks to CSV`, "success");
+    }
+
+    function renderAll() {
+      renderTabs();
+      const filtered = state.activeTab === "README" ? getAllStocks() : getFilteredStocks();
+      renderKpis(filtered);
+      renderOverviewCharts(filtered);
+      renderTable(filtered);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Event Bindings
+    document.addEventListener("DOMContentLoaded", () => {
+      const fileInput = document.getElementById("excelFileInput");
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) handleFileUpload(file);
+        e.target.value = "";
+      });
+
+      // Drag & Drop support
+      const dropzone = document.getElementById("uploadSection");
+      ["dragenter", "dragover"].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dropzone-active");
+        });
+      });
+      ["dragleave", "drop"].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dropzone-active");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      document.getElementById("loadSampleBtn").addEventListener("click", () => {
+        loadWorkbookData(SAMPLE_WORKBOOK.fileName, SAMPLE_WORKBOOK.sheets, SAMPLE_WORKBOOK.readMe, true);
+        showToast("Loaded sample workbook: " + SAMPLE_WORKBOOK.fileName, "info");
+      });
+
+      document.getElementById("emptyLoadSampleBtn").addEventListener("click", () => {
+        loadWorkbookData(SAMPLE_WORKBOOK.fileName, SAMPLE_WORKBOOK.sheets, SAMPLE_WORKBOOK.readMe, true);
+        showToast("Loaded sample workbook: " + SAMPLE_WORKBOOK.fileName, "info");
+      });
+
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      themeToggleBtn.setAttribute("aria-pressed", String(state.theme === "dark"));
+      themeToggleBtn.setAttribute("aria-label", state.theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      themeToggleBtn.addEventListener("click", () => {
+        applyTheme(state.theme === "dark" ? "light" : "dark", true);
+      });
+
+      document.getElementById("clearDataBtn").addEventListener("click", () => {
+        loadWorkbookData("No file loaded", {}, [], false);
+        document.getElementById("activeFileBadge").textContent = "Waiting for upload";
+        document.getElementById("activeFileBadge").className = "inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+        showToast("Cleared dashboard. Upload an Excel file to begin.", "info");
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", exportFilteredCsv);
+
+      // View mode toggle
+      const viewCompactBtn = document.getElementById("viewCompactBtn");
+      const viewAllColsBtn = document.getElementById("viewAllColsBtn");
+      viewCompactBtn.addEventListener("click", () => {
+        state.viewMode = "compact";
+        viewCompactBtn.className = "rounded-md px-2.5 py-1 font-medium transition bg-indigo-600 text-white";
+        viewAllColsBtn.className = "rounded-md px-2.5 py-1 font-medium transition text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100";
+        renderAll();
+      });
+      viewAllColsBtn.addEventListener("click", () => {
+        state.viewMode = "all";
+        viewAllColsBtn.className = "rounded-md px-2.5 py-1 font-medium transition bg-indigo-600 text-white";
+        viewCompactBtn.className = "rounded-md px-2.5 py-1 font-medium transition text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100";
+        renderAll();
+      });
+
+      // Filters
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        state.currentPage = 1;
+        renderAll();
+      });
+      document.getElementById("ratingFilter").addEventListener("change", (e) => {
+        state.ratingFilter = e.target.value;
+        state.currentPage = 1;
+        renderAll();
+      });
+      document.getElementById("consensusFilter").addEventListener("change", (e) => {
+        state.minConsensus = Number(e.target.value);
+        state.currentPage = 1;
+        renderAll();
+      });
+      document.getElementById("orderBookOnlyToggle").addEventListener("change", (e) => {
+        state.orderBookOnly = e.target.checked;
+        state.currentPage = 1;
+        renderAll();
+      });
+      document.getElementById("pageSizeSelect").addEventListener("change", (e) => {
+        state.pageSize = e.target.value;
+        state.currentPage = 1;
+        renderAll();
+      });
+      document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+        state.search = "";
+        state.ratingFilter = "ALL";
+        state.minConsensus = 0;
+        state.orderBookOnly = false;
+        state.currentPage = 1;
+        document.getElementById("searchInput").value = "";
+        document.getElementById("ratingFilter").value = "ALL";
+        document.getElementById("consensusFilter").value = "0";
+        document.getElementById("orderBookOnlyToggle").checked = false;
+        renderAll();
+      });
+
+      // Overview charts collapse toggle
+      document.getElementById("toggleOverviewBtn").addEventListener("click", () => {
+        state.overviewCollapsed = !state.overviewCollapsed;
+        document.getElementById("overviewChartsBody").classList.toggle("hidden", state.overviewCollapsed);
+        document.getElementById("toggleOverviewText").textContent = state.overviewCollapsed ? "Show Charts" : "Hide Charts";
+        const icon = document.getElementById("toggleOverviewIcon");
+        icon.setAttribute("data-lucide", state.overviewCollapsed ? "chevron-down" : "chevron-up");
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Modal close
+      document.getElementById("closeModalBtn").addEventListener("click", closeStockModal);
+      document.getElementById("stockModal").addEventListener("click", (e) => {
+        if (e.target.id === "stockModal") closeStockModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeStockModal();
+      });
+
+      // Initial load of embedded sample workbook
+      loadWorkbookData(SAMPLE_WORKBOOK.fileName, SAMPLE_WORKBOOK.sheets, SAMPLE_WORKBOOK.readMe, true);
+    });
+  </script>
+</body>
+</html>
