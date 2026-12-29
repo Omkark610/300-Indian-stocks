@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-mode="advanced">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India Stocks – Discover. Analyse. Invest.</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #050814;
+  --bg-elev: rgba(11, 17, 33, 0.92);
+  --bg-card: #0e1629;
+  --bg-hover: #162340;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.35);
+  --text: #f1f5f9;
+  --text-muted: #8b9dc3;
+  --accent: #38bdf8;
+  --accent-2: #6366f1;
+  --accent-soft: rgba(56, 189, 248, 0.13);
+  --green: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --red: #f43f5e;
+  --red-soft: rgba(244, 63, 94, 0.14);
+  --saffron: #fb923c;
+  --sidebar-w: 248px;
+  --topbar-h: 58px;
+  --radius: 12px;
+  --shadow: 0 8px 30px rgba(2, 6, 23, 0.45);
+  --glow: 0 0 0 1px rgba(56,189,248,0.22), 0 10px 28px rgba(14,165,233,0.14);
+}
+[data-theme="light"] {
+  --bg: #f3f6fb;
+  --bg-elev: rgba(255, 255, 255, 0.92);
+  --bg-card: #ffffff;
+  --bg-hover: #eef4fc;
+  --border: #dbe4f0;
+  --border-strong: rgba(2, 132, 199, 0.38);
+  --text: #0f172a;
+  --text-muted: #52637a;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --accent-soft: rgba(2, 132, 199, 0.10);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.11);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.11);
+  --red: #e11d48;
+  --red-soft: rgba(225, 29, 72, 0.10);
+  --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  --glow: 0 0 0 1px rgba(2,132,199,0.22), 0 8px 22px rgba(2,132,199,0.10);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.45); }
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.09), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 88% 105%, rgba(16, 185, 129, 0.07), transparent 55%);
+  background-attachment: fixed;
+  color: var(--text);
+  line-height: 1.45;
+  overflow-x: hidden;
+  font-size: 13.5px;
+  -webkit-font-smoothing: antialiased;
+}
+[data-theme="light"] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(2, 132, 199, 0.07), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 88% 105%, rgba(16, 185, 129, 0.05), transparent 55%);
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select { font-family: inherit; font-size: inherit; color: var(--text); }
+
+/* Layout */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-elev);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; bottom: 0; left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, width 0.2s ease;
+}
+.sidebar.collapsed { width: 64px; }
+.sidebar.collapsed .nav-label, .sidebar.collapsed .brand-text, .sidebar.collapsed .nav-group-title { display: none; }
+.brand {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.brand-text h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; background: linear-gradient(95deg, var(--text) 20%, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.brand-text p { font-size: 10px; color: var(--text-muted); }
+.nav-scroll { flex: 1; overflow-y: auto; padding: 10px 8px; }
+.nav-group-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 10px 10px 4px;
+  font-weight: 700;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 2px;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+.nav-item:hover { background: var(--bg-hover); color: var(--text); }
+.nav-item.active { background: linear-gradient(90deg, var(--accent-soft), transparent); color: var(--accent); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.nav-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+.nav-item.active .nav-badge { background: var(--accent); color: #fff; }
+
+/* Main Column */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: margin-left 0.2s ease;
+}
+.sidebar.collapsed ~ .main-wrap { margin-left: 64px; }
+.topbar {
+  height: var(--topbar-h);
+  background: var(--bg-elev);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+}
+.search-wrap { position: relative; flex: 1; max-width: 380px; }
+.search-wrap input {
+  width: 100%;
+  padding: 7px 12px 7px 32px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+}
+.search-wrap input:focus { border-color: var(--accent); }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 13px; }
+.search-dropdown {
+  position: absolute; top: 108%; left: 0; right: 0;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; box-shadow: var(--shadow);
+  max-height: 320px; overflow-y: auto; display: none; z-index: 50;
+}
+.search-dropdown.open { display: block; }
+.search-hit {
+  padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer; border-bottom: 1px solid var(--border);
+}
+.search-hit:hover { background: var(--bg-hover); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--text); cursor: pointer;
+  font-weight: 600; font-size: 12px; white-space: nowrap;
+}
+.btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+.btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; box-shadow: 0 3px 12px rgba(2,132,199,0.28); }
+.btn-primary:hover { filter: brightness(1.1); border-color: transparent; }
+.btn-sm { padding: 4px 8px; font-size: 11.5px; }
+.pill {
+  font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.pill-green { background: var(--green-soft); color: var(--green); }
+.pill-amber { background: var(--amber-soft); color: var(--amber); }
+.pill-red { background: var(--red-soft); color: var(--red); }
+.pill-blue { background: var(--accent-soft); color: var(--accent); }
+.pill-gray { background: var(--bg-hover); color: var(--text-muted); }
+
+/* Content */
+.content { padding: 20px; max-width: 1600px; width: 100%; margin: 0 auto; flex: 1; }
+.page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.page-header h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.page-header p { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+
+/* Cards & Grids */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.kpi-card {
+  background: linear-gradient(180deg, var(--bg-card), rgba(15,23,42,0.55)); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; cursor: pointer; position: relative; overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+[data-theme="light"] .kpi-card { background: var(--bg-card); }
+.kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background: linear-gradient(90deg, var(--accent), var(--green)); opacity:0; transition: opacity 0.18s; }
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--glow); }
+.kpi-card:hover::before { opacity: 1; }
+.kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 700; }
+.kpi-val { font-size: 22px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.5px; }
+.kpi-sub { font-size: 11px; color: var(--text-muted); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--shadow);
+}
+.card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+.chart-box { position: relative; height: 270px; width: 100%; }
+
+/* Tables — Institutional Compact Layout */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar input, .toolbar select {
+  padding: 7px 11px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; outline: none; font-size: 12.5px; transition: border-color 0.15s;
+}
+.toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+
+.dt-shell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.dt-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 8px; padding: 6px 10px; background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+.dt-search-box { position: relative; flex: 1; min-width: 190px; max-width: 320px; }
+.dt-search-box input {
+  width: 100%; padding: 4px 24px 4px 26px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; outline: none; font-size: 11.5px;
+}
+.dt-search-box input:focus { border-color: var(--accent); }
+.dt-search-ic { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 11px; pointer-events: none; }
+.dt-clear-btn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 1px 3px;
+}
+.dt-clear-btn:hover { color: var(--text); }
+.dt-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+
+.table-wrap {
+  overflow-x: auto; max-height: 75vh; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card);
+}
+.dt-shell .table-wrap { border: none; border-radius: 0; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; line-height: 1.25; }
+thead th {
+  position: sticky; top: 0; z-index: 4;
+  background: var(--bg-elev); color: var(--text-muted);
+  font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em;
+  padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left;
+  cursor: pointer; white-space: nowrap; user-select: none;
+  transition: color 0.15s, background 0.15s;
+}
+thead th:hover { color: var(--text); background: var(--bg-hover); }
+thead th.sorted { color: var(--accent); }
+thead th.no-sort { cursor: default; }
+thead th.no-sort:hover { color: var(--text-muted); background: var(--bg-elev); }
+.sort-ind { margin-left: 3px; font-size: 9px; opacity: 0.55; display: inline-block; }
+thead th.sorted .sort-ind { opacity: 1; color: var(--accent); }
+thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody td {
+  padding: 4px 8px; border-bottom: 1px solid var(--border);
+  white-space: nowrap; vertical-align: middle;
+}
+table .pill { padding: 1px 6px; font-size: 10px; line-height: 1.3; }
+table .btn-sm { padding: 2px 6px; font-size: 10.5px; border-radius: 5px; }
+tbody tr:nth-child(even) { background: rgba(148,163,184,0.035); }
+[data-theme="light"] tbody tr:nth-child(even) { background: #f8fafc; }
+tbody tr:hover { background: var(--bg-hover); }
+tbody tr.row-clickable { cursor: pointer; }
+tbody tr.row-clickable:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tbody td.wrap-cell { white-space: normal; min-width: 140px; max-width: 240px; line-height: 1.25; }
+tbody td.wrap-wide { white-space: normal; min-width: 180px; max-width: 300px; line-height: 1.25; }
+.sym-btn { font-weight: 800; color: var(--accent); cursor: pointer; background: none; border: none; padding: 0; text-align: left; }
+.sym-btn:hover { text-decoration: underline; }
+.pos { color: var(--green); font-weight: 600; }
+.neg { color: var(--red); font-weight: 600; }
+.modal.modal-lg { max-width: 1080px; }
+
+/* Overview Dropzone */
+.dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(16,185,129,0.04));
+  padding: 22px 20px;
+  margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+}
+.dropzone.compact { padding: 11px 16px; }
+.dropzone:hover, .dropzone.drag-over {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(16,185,129,0.09));
+  box-shadow: var(--glow);
+}
+.dropzone.drag-over { transform: scale(1.005); }
+.dz-left { display: flex; align-items: center; gap: 14px; }
+.dz-icon {
+  width: 42px; height: 42px; border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.dropzone.compact .dz-icon { width: 32px; height: 32px; font-size: 16px; }
+
+/* Heatmap */
+.heatmap-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.hm-tile {
+  border-radius: 8px; padding: 10px; cursor: pointer; color: #fff;
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-width: 115px; min-height: 76px; flex-grow: 1; transition: transform 0.12s;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.hm-tile:hover { transform: scale(1.02); }
+.hm-sym { font-weight: 800; font-size: 13px; }
+.hm-val { font-size: 12px; font-weight: 700; opacity: 0.95; }
+.hm-sub { font-size: 10px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 80;
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+  max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+}
+.range-bar { height: 8px; background: var(--bg-hover); border-radius: 99px; position: relative; margin: 8px 0; }
+.range-fill { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); border-radius: 99px; width: 100%; opacity: 0.35; }
+.range-dot { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; transform: translateX(-50%); }
+
+/* Calculators */
+.calc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.calc-tab { padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-card); cursor: pointer; font-size: 12px; font-weight: 600; }
+.calc-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.field label { display: block; font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+.field input, .field select { width: 100%; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; }
+.calc-result { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+.calc-res-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 18px; right: 18px; background: var(--bg-card);
+  border: 1px solid var(--accent); color: var(--text); padding: 10px 14px;
+  border-radius: 8px; box-shadow: var(--shadow); z-index: 99; display: none; font-weight: 600;
+}
+.toast.show { display: block; }
+
+/* Footer Disclaimer */
+.disclaimer-bar {
+  margin-top: 24px; padding: 12px 16px; border-radius: 8px;
+  background: var(--red-soft); border: 1px solid rgba(239,68,68,0.3);
+  color: var(--text-muted); font-size: 11.5px;
+}
+.disclaimer-bar strong { color: var(--red); }
+
+[data-mode="simple"] .adv-only { display: none !important; }
+
+@media (max-width: 960px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .main-wrap { margin-left: 0 !important; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+</style>
+    <!-- Google AdSense -->
+    <meta name="google-adsense-account" content="ca-pub-7963880628277539">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7963880628277539" crossorigin="anonymous"></script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PGR4Y0TVNP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-PGR4Y0TVNP');
+    </script>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Collapsible 21-Item Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand" onclick="navigate('overview')">
+      <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-label="India Stocks Logo">
+        <rect width="36" height="36" rx="9" fill="#0f172a"/>
+        <rect x="3" y="4" width="30" height="3" rx="1.5" fill="#f97316"/>
+        <rect x="3" y="29" width="30" height="3" rx="1.5" fill="#10b981"/>
+        <path d="M7 24L13 18L18 21L28 11" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M23 11H28V16" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>India Stocks</h1>
+        <p>Discover. Analyse. Invest.</p>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="sidebarNav"></nav>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="btn btn-sm" id="btnMenu" title="Toggle Sidebar" onclick="toggleSidebar()">☰</button>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="globalSearch" placeholder="Search symbol, company, sector, ISIN..." autocomplete="off">
+        <div class="search-dropdown" id="searchDropdown"></div>
+      </div>
+      <span class="pill pill-gray" id="asOfBadge">No Data Loaded</span>
+      <button class="btn btn-sm" id="btnMode" onclick="toggleMode()">Mode: Advanced</button>
+      <button class="btn btn-sm" id="btnTheme" onclick="toggleTheme()">☀ Light</button>
+      <button class="btn btn-sm" onclick="downloadExcelFormat()" title="Download blank Excel (.xlsx) template with headers only">📄 Excel Format</button>
+      <label class="btn btn-primary btn-sm" title="Import Excel (.xlsx) or CSV to load dataset">
+        📥 Import Excel
+        <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImport(event)">
+      </label>
+      <button class="btn btn-sm" onclick="exportCSV(APP_DATA.master, 'India-Stocks-Master.csv')">📤 Export CSV</button>
+      <button class="btn btn-sm adv-only" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+    </header>
+
+    <main class="content" id="mainContent"></main>
+  </div>
+</div>
+
+<!-- Company Detail Modal -->
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="detailModalBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Empty-by-Default Dataset (Import India-Stocks.xlsx or a filled Excel Format template to populate)
+function createEmptyData() {
+  return {
+    summary: {
+      as_of_date: "No Data Loaded",
+      reporting_period: "Import an Excel (.xlsx) or CSV workbook to visualise live equity data",
+      usd_inr: 93.62075,
+      total_entities: 0, total_listed: 0, total_live_quoted: 0, total_unlisted_cpse: 0,
+      total_profitable_verified: 0, total_monopoly_verified: 0,
+      total_maharatna: 0, total_navratna: 0, total_miniratna_documented: 0,
+      total_sectors: 0, total_sunrise_sectors: 0, total_mcap_cr: 0,
+      avg_div_yield: 0, median_pe: 0, debt_free_count: 0, high_ob_count: 0, near_52w_low_count: 0
+    },
+    disclaimer: "This platform is intended for educational and informational purposes only. It does not constitute personalised investment advice or a recommendation to buy or sell securities. Financial information may change. Past performance does not guarantee future returns. Verify all information independently and consult a SEBI-registered investment adviser where appropriate.",
+    master: [],
+    unlisted_cpses: [],
+    monopoly_meta: {},
+    maharatna_meta: {},
+    sunrise_sectors: [],
+    fii_stocks: [],
+    red_flags: [],
+    screener_presets: []
+  };
+}
+let APP_DATA = createEmptyData();
+
+// Persistent Local State (Safe try/catch wrapper)
+const Store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem('indstocks_' + key); return v ? JSON.parse(v) : fallback; }
+    catch(e) { return fallback; }
+  },
+  set(key, val) {
+    try { localStorage.setItem('indstocks_' + key, JSON.stringify(val)); } catch(e) {}
+  }
+};
+
+let state = {
+  page: 'overview',
+  theme: Store.get('theme', 'dark'),
+  mode: Store.get('mode', 'advanced'),
+  compare: Store.get('compare', []),
+  savedScreens: Store.get('savedScreens', []),
+  tableSort: { col: 'mcap_cr', dir: -1 },
+  tablePage: 1,
+  tablePageSize: 25,
+  heatmapMetric: 'mcap_cr',
+  fiiFilter: 'all',
+  charts: []
+};
+
+const NAV_ITEMS = [
+  { group: 'Core Research', id: 'overview', icon: '📊', label: 'Overview' },
+  { group: 'Core Research', id: 'all', icon: '🏛', label: 'All Stocks', count: () => APP_DATA.master.length },
+  { group: 'Core Research', id: 'monopoly', icon: '👑', label: 'Monopoly', count: () => APP_DATA.master.filter(x => x.monopoly_type && x.profitable).length },
+  { group: 'PSU Ratnas', id: 'maharatna', icon: '🥇', label: 'Maharatna', count: () => APP_DATA.summary.total_maharatna },
+  { group: 'PSU Ratnas', id: 'navratna', icon: '🥈', label: 'Navratna', count: () => APP_DATA.summary.total_navratna },
+  { group: 'PSU Ratnas', id: 'miniratna', icon: '🥉', label: 'Miniratna', count: () => APP_DATA.summary.total_miniratna_documented },
+  { group: 'Themes & Income', id: 'dividend', icon: '💰', label: 'Dividend' },
+  { group: 'Themes & Income', id: 'orderbook', icon: '📋', label: 'Order Book', count: () => APP_DATA.master.filter(x => x.ob_cr).length },
+  { group: 'Themes & Income', id: 'sectors', icon: '🏭', label: 'Sectors', count: () => APP_DATA.summary.total_sectors },
+  { group: 'Themes & Income', id: 'sunrise', icon: '🌅', label: 'Sunrise Sectors', count: () => APP_DATA.sunrise_sectors.length },
+  { group: 'Themes & Income', id: 'legacy', icon: '🏺', label: 'Legacy' },
+  { group: 'Themes & Income', id: 'fii', icon: '🌐', label: 'FII Stocks', count: () => (APP_DATA.fii_stocks || []).length },
+  { group: 'Analytics Tools', id: 'screener', icon: '🔎', label: 'Stock Screener' },
+  { group: 'Analytics Tools', id: 'compare', icon: '⚖', label: 'Stock Comparison', count: () => state.compare.length },
+  { group: 'Analytics Tools', id: 'heatmap', icon: '🗺', label: 'Market Heatmap' },
+  { group: 'Analytics Tools', id: 'redflags', icon: '🚩', label: 'Red Flags', count: () => APP_DATA.red_flags.length },
+  { group: 'Reference', id: 'guide', icon: '📖', label: 'Investor Guide' },
+  { group: 'Reference', id: 'sources', icon: '🔗', label: 'Data Sources' },
+  { group: 'Reference', id: 'settings', icon: '⚙', label: 'Settings' },
+];
+
+// Helpers
+const fmtNum = (v, dec=0) => (v === null || v === undefined || isNaN(v)) ? 'N/A' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const fmtINR = (v, dec=2) => (v === null || v === undefined || isNaN(v)) ? 'N/A' : '₹' + fmtNum(v, dec);
+const fmtCr = (v) => (v === null || v === undefined || isNaN(v)) ? 'N/A' : '₹' + fmtNum(v, 0) + ' Cr';
+const fmtPct = (v, sign=false) => (v === null || v === undefined || isNaN(v)) ? 'N/A' : (sign && v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function destroyCharts() {
+  state.charts.forEach(c => { try { c.destroy(); } catch(e) {} });
+  state.charts = [];
+}
+
+function applyThemeAndMode() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.documentElement.setAttribute('data-mode', state.mode);
+  document.getElementById('btnTheme').textContent = state.theme === 'dark' ? '☀ Light' : '🌙 Dark';
+  document.getElementById('btnMode').textContent = 'Mode: ' + (state.mode === 'advanced' ? 'Advanced' : 'Simple');
+}
+function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; Store.set('theme', state.theme); applyThemeAndMode(); renderPage(); }
+function toggleMode() { state.mode = state.mode === 'advanced' ? 'simple' : 'advanced'; Store.set('mode', state.mode); applyThemeAndMode(); showToast('Switched to ' + state.mode.toUpperCase() + ' mode'); }
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (window.innerWidth <= 960) sb.classList.toggle('mobile-open');
+  else sb.classList.toggle('collapsed');
+}
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+
+function renderSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  let html = '', curGroup = '';
+  NAV_ITEMS.forEach(it => {
+    if (it.group !== curGroup) {
+      curGroup = it.group;
+      html += `<div class="nav-group-title">${curGroup}</div>`;
+    }
+    const badge = it.count ? `<span class="nav-badge">${it.count()}</span>` : '';
+    html += `<button class="nav-item ${state.page === it.id ? 'active' : ''}" onclick="navigate('${it.id}')">
+      <span>${it.icon}</span><span class="nav-label">${it.label}</span>${badge}
+    </button>`;
+  });
+  nav.innerHTML = html;
+}
+
+function navigate(page) {
+  state.page = page;
+  state.tablePage = 1;
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  renderSidebar();
+  renderPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleCompare(sym) {
+  const i = state.compare.indexOf(sym);
+  if (i >= 0) { state.compare.splice(i, 1); showToast(`Removed ${sym} from Compare`); }
+  else {
+    if (state.compare.length >= 10) { showToast('Maximum 10 stocks allowed in Comparison'); return; }
+    state.compare.push(sym);
+    showToast(`Added ${sym} to Comparison (${state.compare.length}/10)`);
+  }
+  Store.set('compare', state.compare);
+  renderSidebar();
+  if (state.page === 'compare') renderPage();
+}
+
+// Global Search
+document.getElementById('globalSearch').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const dd = document.getElementById('searchDropdown');
+  if (!q) { dd.classList.remove('open'); return; }
+  const hits = APP_DATA.master.filter(x =>
+    x.symbol.toLowerCase().includes(q) ||
+    x.name.toLowerCase().includes(q) ||
+    (x.sector || '').toLowerCase().includes(q) ||
+    (x.isin || '').toLowerCase().includes(q)
+  ).slice(0, 10);
+  if (!hits.length) {
+    dd.innerHTML = `<div class="search-hit"><span style="color:var(--text-muted)">No matching stocks found</span></div>`;
+  } else {
+    dd.innerHTML = hits.map(h => `
+      <div class="search-hit" onclick="openDetail('${h.symbol}'); document.getElementById('searchDropdown').classList.remove('open');">
+        <div><strong>${esc(h.symbol)}</strong> <span style="color:var(--text-muted)">${esc(h.name)}</span></div>
+        <div class="num"><strong>${fmtINR(h.price)}</strong></div>
+      </div>`).join('');
+  }
+  dd.classList.add('open');
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-wrap')) document.getElementById('searchDropdown').classList.remove('open');
+});
+
+// Company Details Modal
+function openDetail(sym) {
+  const modalEl = document.querySelector('#detailModal .modal');
+  if (modalEl) modalEl.classList.remove('modal-lg');
+  const s = APP_DATA.master.find(x => x.symbol === sym);
+  if (!s) return;
+  const rf = APP_DATA.red_flags.find(r => r.symbol === sym);
+  const mm = APP_DATA.monopoly_meta[sym];
+  const inCmp = state.compare.includes(sym);
+  let rangePos = 50;
+  if (s.price && s.high_52w && s.low_52w && s.high_52w > s.low_52w) {
+    rangePos = Math.max(2, Math.min(98, ((s.price - s.low_52w) / (s.high_52w - s.low_52w)) * 100));
+  }
+  const sb = s.score_breakdown || {};
+  const pillars = [
+    ['Financial Strength', sb.financial_strength, 20],
+    ['Growth Visibility', sb.growth, 15],
+    ['Profitability', sb.profitability, 15],
+    ['Valuation', sb.valuation, 15],
+    ['Cash Flow', sb.cash_flow, 10],
+    ['Competitive Moat', sb.competitive_advantage, 10],
+    ['Governance', sb.governance, 10],
+    ['Div Sustainability', sb.dividend_sustainability, 5]
+  ];
+  document.getElementById('detailModalBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="font-size:20px;font-weight:800">${esc(s.name)} (${esc(s.symbol)})</h2>
+          ${s.ratna ? `<span class="pill pill-amber">${esc(s.ratna)}</span>` : ''}
+          ${s.monopoly_type ? `<span class="pill pill-blue">${esc(s.monopoly_type)}</span>` : ''}
+          ${s.debt_free ? `<span class="pill pill-green">Debt-Free</span>` : ''}
+        </div>
+        <p style="color:var(--text-muted);font-size:12px;margin-top:4px">${esc(s.sector)} • ${esc(s.industry)} • ISIN: ${esc(s.isin)} • ${esc(s.ownership)}</p>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <p style="margin-bottom:14px;font-size:13px">${esc(s.desc)}</p>
+    <div class="kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(145px,1fr))">
+      <div class="kpi-card"><div class="kpi-lbl">Live Price</div><div class="kpi-val">${fmtINR(s.price)}</div><div class="kpi-sub ${s.chg_1d>=0?'pos':'neg'}">${fmtPct(s.chg_1d,true)} (1D)</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Market Cap</div><div class="kpi-val" style="font-size:17px">${fmtCr(s.mcap_cr)}</div><div class="kpi-sub">${esc(s.mcap_tier)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">P/E Ratio</div><div class="kpi-val">${s.pe ? s.pe.toFixed(2)+'x' : 'N/A'}</div><div class="kpi-sub">EPS: ${fmtINR(s.eps)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Div Yield</div><div class="kpi-val">${fmtPct(s.div_yield)}</div><div class="kpi-sub">Est DPS: ${fmtINR(s.dps_est)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Research Score</div><div class="kpi-val">${s.score ?? 'N/A'}${s.score?'/100':''}</div><div class="kpi-sub">${esc(s.score_rating)}</div></div>
+    </div>
+    ${s.price ? `
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted)">
+        <span>52W Low: <strong>${fmtINR(s.low_52w)}</strong></span>
+        <span>Current: <strong>${fmtINR(s.price)}</strong> (${fmtPct(s.pct_from_52w_high,true)} from High)</span>
+        <span>52W High: <strong>${fmtINR(s.high_52w)}</strong></span>
+      </div>
+      <div class="range-bar"><div class="range-fill"></div><div class="range-dot" style="left:${rangePos}%"></div></div>
+    </div>` : ''}
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Verified Financials & Order Book</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px">
+          <div>FY26 Revenue: <strong>${fmtCr(s.rev_fy26)}</strong></div>
+          <div>FY26 PAT: <strong>${fmtCr(s.pat_fy26)}</strong></div>
+          <div>Net Margin: <strong>${fmtPct(s.npm_pct)}</strong></div>
+          <div>Founding Year: <strong>${s.founding_year || 'N/A'}</strong></div>
+          <div>Order Book: <strong>${fmtCr(s.ob_cr)}</strong></div>
+          <div>OB / Revenue: <strong>${s.ob_to_rev ? s.ob_to_rev+'x' : 'N/A'}</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">100-Point Score Breakdown</div>
+        ${s.score ? pillars.map(([l,v,m]) => `
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11.5px">
+            <span style="width:125px;color:var(--text-muted)">${l}</span>
+            <div style="flex:1;height:6px;background:var(--bg);border-radius:99px;overflow:hidden">
+              <div style="width:${(v/m)*100}%;height:100%;background:var(--accent)"></div>
+            </div>
+            <span style="width:36px;text-align:right;font-weight:700">${v}/${m}</span>
+          </div>`).join('') : '<p style="color:var(--text-muted)">Live market quote required to compute score (missing data is never treated as zero).</p>'}
+      </div>
+    </div>
+    ${mm ? `<div class="card" style="margin-bottom:14px"><div class="card-title">Monopoly & Competitive Moat (${esc(s.monopoly_type)})</div>
+      <p style="font-size:12.5px"><strong>Market Share:</strong> ${esc(mm.share)} in ${esc(mm.market)} • <strong>Closest Competitor:</strong> ${esc(mm.competitor)} (${esc(mm.comp_share)})<br>
+      <strong>Advantage:</strong> ${esc(mm.advantage)} • <strong>Pricing Power:</strong> ${esc(mm.pricing)} • <strong>Disruption Risk:</strong> ${esc(mm.disruption)}</p></div>` : ''}
+    ${rf ? `<div class="card" style="margin-bottom:14px;border-color:var(--red);background:var(--red-soft)">
+      <div class="card-title" style="color:var(--red)">🚩 Active Red Flag (${esc(rf.severity)}): ${esc(rf.flag)}</div>
+      <p style="font-size:12.5px">${esc(rf.evidence)} <span style="color:var(--text-muted)">(${esc(rf.source)})</span></p></div>` : ''}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="toggleCompare('${s.symbol}'); openDetail('${s.symbol}')">${inCmp?'✓ In Compare':'⚖ Add to Compare'}</button>
+      </div>
+      <a class="btn" href="${esc(s.source_url)}" target="_blank" rel="noopener">Official Source ↗</a>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+// CSV Export
+function exportCSV(rows, filename) {
+  if (!rows || !rows.length) { showToast('No rows to export'); return; }
+  const cols = ['symbol','name','isin','sector','ownership','mcap_tier','price','high_52w','low_52w','mcap_cr','pe','eps','div_yield','rev_fy26','pat_fy26','ob_cr','ratna','monopoly_type','founding_year','score','score_rating'];
+  const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g,'""')}"`).join(','))).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('Exported ' + filename);
+}
+
+// Download Blank Excel Format (.xlsx with headers only, zero data rows)
+function downloadExcelFormat() {
+  if (typeof XLSX === 'undefined') {
+    showToast('SheetJS CDN required to generate .xlsx file');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const schemas = {
+    'Master': [
+      'Symbol', 'Company Name', 'ISIN', 'Exchange', 'Sector', 'Industry',
+      'Ownership', 'MCap Tier', 'Price (₹)', '52W High (₹)', '52W Low (₹)',
+      '% From 52W High', 'Market Cap (₹ Cr)', 'P/E Ratio', 'TTM EPS (₹)',
+      'Div Yield (%)', '1D Chg (%)', 'FY26 Rev (₹ Cr)', 'FY26 PAT (₹ Cr)',
+      'Net Margin (%)', 'Order Book (₹ Cr)', 'OB / Rev (x)', 'Ratna Status',
+      'Monopoly Type', 'Founding Yr', 'Sunrise Sector', 'Debt-Free',
+      'Research Score', 'Score Rating', 'Red Flag', 'Source URL'
+    ],
+    'Monopoly': [
+      'Symbol', 'Company Name', 'Monopoly Type', 'Sector', 'Product / Service',
+      'Relevant Market', 'Market Share %', 'Data Date', 'Closest Competitor',
+      'Competitor Share', 'Reason for Dominance', 'Entry Barriers',
+      'Competitive Advantage', 'Pricing Power', 'Sustainability',
+      'Gov Protection', 'Disruption Risk', 'Price (₹)', 'MCap (₹ Cr)',
+      'P/E', 'Score', 'Market Share Source'
+    ],
+    'Maharatna': [
+      'Symbol', 'Company Name', 'Status Since', 'Administrative Ministry',
+      'GoI Ownership %', 'Listed / Unlisted', 'Core Business', 'Strategic Importance',
+      'Major Projects', 'Capex Profile', 'Order Book (₹ Cr)', 'Dividend History',
+      'Gov Support', 'Future Growth Opportunities', 'Price (₹)', 'MCap (₹ Cr)',
+      'P/E', 'Div Yield (%)', 'FY26 Rev (₹ Cr)', 'FY26 PAT (₹ Cr)'
+    ],
+    'Navratna': [
+      'Symbol / Status', 'Company Name', 'Listed / Unlisted', 'Status Since',
+      'Administrative Ministry', 'Core Business', 'Order Book (₹ Cr)',
+      'Price (₹)', 'MCap (₹ Cr)', 'P/E', 'Div Yield (%)',
+      'Maharatna Eligibility (Analytical / Unofficial)', 'Key Risks & Notes'
+    ],
+    'Miniratna': [
+      'Symbol / Status', 'Company Name', 'Miniratna Category', 'Listed / Unlisted',
+      'Status Since', 'Administrative Ministry', 'Financial Autonomy Cap',
+      'Core Business', 'Order Book (₹ Cr)', 'Price (₹)', 'MCap (₹ Cr)',
+      'Navratna Eligibility (Analytical / Unofficial)'
+    ],
+    'Sunrise': [
+      'Sunrise Sector', 'Current Market Size (2025-26)', 'Projected Size (2030-35)',
+      'Est. Growth CAGR', 'Government Policy / PLI Support', 'Key Growth Drivers',
+      'Key Industry Risks', 'Verified Listed Leaders in Platform', '# Tracked Leaders'
+    ],
+    'FII Stocks': [
+      'Rank', 'Symbol', 'Company Name', 'Sector', '10Y FII Action [Auto]',
+      'Price (₹)', 'FII Hold 10Y Ago (2016 %)', 'Latest FII Hold (Sep 2026 %)',
+      'QoQ FII Chg (pp)', '10Y FII Chg (pp) [Auto]', 'Market Cap (₹ Cr)',
+      'Est. FII Stake (₹ Cr) [Auto]', 'P/E Ratio', 'Reporting Quarter',
+      'Data Source', 'Notes / Source URL'
+    ],
+    'Red Flags': [
+      'Symbol', 'Company Name', 'Risk Category', 'Severity',
+      'Red Flag Title', 'Verified Evidence & Context', 'Source'
+    ]
+  };
+  Object.entries(schemas).forEach(([sheetName, headers]) => {
+    const ws = XLSX.utils.aoa_to_sheet([headers]);
+    ws['!cols'] = headers.map(h => ({ wch: Math.max(14, h.length + 4) }));
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+  XLSX.writeFile(wb, 'India-Stocks-Format.xlsx');
+  showToast('Downloaded blank Excel template (India-Stocks-Format.xlsx)');
+}
+
+// Smart Sheet Parser (auto-detects multi-column header row 0..8, skipping 1-cell merged banner titles)
+function sheetToObjects(ws) {
+  if (!ws) return [];
+  const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  let hdrIdx = 0;
+  for (let i = 0; i < Math.min(10, matrix.length); i++) {
+    const row = matrix[i] || [];
+    const nonEmpty = row.filter(x => x !== null && String(x).trim() !== '').length;
+    if (nonEmpty < 3) continue;
+    const cellsLower = row.map(x => String(x || '').trim().toLowerCase());
+    if (cellsLower.some(c => c === 'symbol' || c.startsWith('symbol ') || c === 'sunrise sector' || c === 'company name' || c === 'sector')) {
+      hdrIdx = i;
+      break;
+    }
+  }
+  const headers = (matrix[hdrIdx] || []).map(h => String(h || '').trim());
+  const out = [];
+  for (let r = hdrIdx + 1; r < matrix.length; r++) {
+    const arr = matrix[r];
+    if (!arr || arr.every(v => v === null || v === '')) continue;
+    const obj = {};
+    headers.forEach((h, idx) => { if (h) obj[h] = arr[idx]; });
+    out.push(obj);
+  }
+  return out;
+}
+
+function toNum(v) {
+  if (v === null || v === undefined || v === '' || v === 'N/A') return null;
+  const n = Number(String(v).replace(/[₹,%\s]/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+function toPctVal(v) {
+  const n = toNum(v);
+  if (n === null) return null;
+  // Excel percentage cells often store 0.0486 for 4.86%
+  if (Math.abs(n) > 0 && Math.abs(n) < 1 && !String(v).includes('%')) return Number((n * 100).toFixed(2));
+  return Number(n.toFixed(2));
+}
+
+function recomputeSummary(fileName) {
+  const m = APP_DATA.master;
+  const live = m.filter(x => x.price !== null);
+  const pes = live.map(x => x.pe).filter(x => x !== null && x > 0).sort((a,b) => a - b);
+  const divs = live.map(x => x.div_yield).filter(x => x !== null);
+  const u = APP_DATA.unlisted_cpses;
+  APP_DATA.summary = {
+    as_of_date: new Date().toISOString().slice(0, 10),
+    reporting_period: fileName ? `Loaded from ${fileName}` : 'Loaded Dataset',
+    usd_inr: 93.62075,
+    total_entities: m.length + u.length,
+    total_listed: m.length,
+    total_live_quoted: live.length,
+    total_unlisted_cpse: u.length,
+    total_profitable_verified: live.filter(x => x.profitable).length,
+    total_monopoly_verified: live.filter(x => x.monopoly_type && x.profitable).length,
+    total_maharatna: m.filter(x => x.ratna === 'Maharatna').length,
+    total_navratna: m.filter(x => x.ratna === 'Navratna').length + u.filter(x => x.ratna === 'Navratna').length,
+    total_miniratna_documented: m.filter(x => x.ratna && x.ratna.startsWith('Miniratna')).length + u.filter(x => x.ratna && x.ratna.startsWith('Miniratna')).length,
+    total_sectors: new Set(m.map(x => x.sector).filter(Boolean)).size,
+    total_sunrise_sectors: APP_DATA.sunrise_sectors.length,
+    total_mcap_cr: Math.round(live.reduce((a, b) => a + (b.mcap_cr || 0), 0)),
+    avg_div_yield: divs.length ? Number((divs.reduce((a, b) => a + b, 0) / divs.length).toFixed(2)) : 0,
+    median_pe: pes.length ? Number(pes[Math.floor(pes.length / 2)].toFixed(2)) : 0,
+    debt_free_count: live.filter(x => x.debt_free === true).length,
+    high_ob_count: m.filter(x => (x.ob_cr || 0) >= 20000).length,
+    near_52w_low_count: live.filter(x => x.near_52w_low).length
+  };
+  const badge = document.getElementById('asOfBadge');
+  if (badge) {
+    badge.textContent = m.length ? `Loaded: ${m.length} Stocks` : 'No Data Loaded';
+    badge.className = m.length ? 'pill pill-blue' : 'pill pill-gray';
+  }
+}
+
+// Drag & Drop Handlers for Overview Dropzone
+function handleDragOver(ev) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const dz = document.getElementById('overviewDropzone');
+  if (dz) dz.classList.add('drag-over');
+}
+function handleDragLeave(ev) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const dz = document.getElementById('overviewDropzone');
+  if (dz) dz.classList.remove('drag-over');
+}
+function handleDrop(ev) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const dz = document.getElementById('overviewDropzone');
+  if (dz) dz.classList.remove('drag-over');
+  const file = ev.dataTransfer?.files?.[0];
+  if (file) importFileObject(file);
+}
+
+// Import Excel/CSV via SheetJS (Hydrates entire dashboard from empty state)
+function handleImport(ev) {
+  const file = ev.target.files?.[0];
+  if (file) importFileObject(file);
+  ev.target.value = '';
+}
+function importFileObject(file) {
+  if (!file) return;
+  if (typeof XLSX === 'undefined') { showToast('SheetJS offline — Excel import requires CDN'); return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const fresh = createEmptyData();
+
+      // 1. Master sheet (or first sheet for CSV)
+      const masterName = wb.SheetNames.includes('Master') ? 'Master' : wb.SheetNames[0];
+      const masterRows = sheetToObjects(wb.Sheets[masterName]);
+      masterRows.forEach(r => {
+        const sym = String(r['Symbol'] || r['symbol'] || '').trim().toUpperCase();
+        if (!sym || sym === 'TOTAL') return;
+        const price = toNum(r['Price (₹)'] ?? r['price']);
+        const high = toNum(r['52W High (₹)'] ?? r['high_52w']);
+        const low = toNum(r['52W Low (₹)'] ?? r['low_52w']);
+        const mcap = toNum(r['Market Cap (₹ Cr)'] ?? r['mcap_cr']);
+        const pe = toNum(r['P/E Ratio'] ?? r['P/E'] ?? r['pe']);
+        const eps = toNum(r['TTM EPS (₹)'] ?? r['eps']);
+        const dy = toPctVal(r['Div Yield (%)'] ?? r['div_yield']);
+        const chg = toPctVal(r['1D Chg (%)'] ?? r['chg_1d']);
+        const rev = toNum(r['FY26 Rev (₹ Cr)'] ?? r['rev_fy26']);
+        const pat = toNum(r['FY26 PAT (₹ Cr)'] ?? r['pat_fy26']);
+        const ob = toNum(r['Order Book (₹ Cr)'] ?? r['ob_cr']);
+        const sc = toNum(r['Research Score'] ?? r['score']);
+        const dfStr = String(r['Debt-Free'] ?? r['debt_free'] ?? '').toLowerCase();
+        const ratnaRaw = String(r['Ratna Status'] ?? r['ratna'] ?? '').trim();
+        const monoRaw = String(r['Monopoly Type'] ?? r['monopoly_type'] ?? '').trim();
+        const sunRaw = String(r['Sunrise Sector'] ?? r['sunrise_sector'] ?? '').trim();
+        const rfRaw = String(r['Red Flag'] ?? '').trim();
+
+        fresh.master.push({
+          symbol: sym,
+          name: String(r['Company Name'] || r['name'] || sym).trim(),
+          isin: String(r['ISIN'] || r['isin'] || 'N/A').trim(),
+          exchange: String(r['Exchange'] || r['exchange'] || 'NSE / BSE').trim(),
+          sector: String(r['Sector'] || r['sector'] || 'Other').trim(),
+          industry: String(r['Industry'] || r['industry'] || 'N/A').trim(),
+          sub_industry: String(r['Sub-Industry'] || r['sub_industry'] || 'N/A').trim(),
+          ownership: String(r['Ownership'] || r['ownership'] || 'Private').trim(),
+          mcap_tier: String(r['MCap Tier'] || r['mcap_tier'] || (mcap >= 20000 ? 'Large-Cap' : (mcap >= 5000 ? 'Mid-Cap' : (mcap ? 'Small-Cap' : 'N/A')))),
+          price, high_52w: high, low_52w: low, mcap_cr: mcap, pe, eps, div_yield: dy, chg_1d: chg,
+          rev_fy26: rev, pat_fy26: pat, ob_cr: ob, ob_basis: 'Consolidated', ob_date: 'Imported',
+          npm_pct: (rev && pat) ? Number(((pat / rev) * 100).toFixed(2)) : null,
+          dps_est: (price && dy !== null) ? Number((price * dy / 100).toFixed(2)) : null,
+          ob_to_rev: (ob && rev) ? Number((ob / rev).toFixed(2)) : null,
+          ob_to_mcap: (ob && mcap) ? Number((ob / mcap).toFixed(2)) : null,
+          pct_from_52w_high: (price && high) ? Number((((price - high) / high) * 100).toFixed(2)) : null,
+          near_52w_low: Boolean(price && low && price <= low * 1.10),
+          near_52w_high: Boolean(price && high && price >= high * 0.90),
+          profitable: eps !== null ? eps > 0 : null,
+          ratna: (ratnaRaw && ratnaRaw !== 'None' && ratnaRaw !== 'N/A') ? ratnaRaw : null,
+          monopoly_type: (monoRaw && monoRaw !== 'None' && monoRaw !== 'N/A') ? monoRaw : null,
+          founding_year: toNum(r['Founding Yr'] ?? r['founding_year']),
+          sunrise_sector: (sunRaw && sunRaw !== 'None' && sunRaw !== 'N/A') ? sunRaw : null,
+          debt_free: dfStr === 'yes' || dfStr === 'true' ? true : (dfStr === 'no' || dfStr === 'false' ? false : null),
+          score: sc,
+          score_rating: String(r['Score Rating'] || r['score_rating'] || (sc >= 90 ? 'Exceptional' : sc >= 80 ? 'Strong' : sc >= 70 ? 'Good' : sc >= 60 ? 'Moderate' : sc !== null ? 'Weak' : 'Insufficient Data')),
+          score_breakdown: {},
+          has_red_flag: Boolean(rfRaw && rfRaw !== 'None' && rfRaw !== 'N/A'),
+          red_flag_severity: (rfRaw && rfRaw !== 'None' && rfRaw !== 'N/A') ? rfRaw : null,
+          desc: String(r['Description'] || r['desc'] || '').trim(),
+          source_url: String(r['Source URL'] || r['source_url'] || 'https://www.nseindia.com').trim(),
+          notes: ''
+        });
+      });
+
+      // 2. Monopoly sheet
+      if (wb.SheetNames.includes('Monopoly')) {
+        sheetToObjects(wb.Sheets['Monopoly']).forEach(r => {
+          const sym = String(r['Symbol'] || '').trim().toUpperCase();
+          if (!sym) return;
+          fresh.monopoly_meta[sym] = {
+            product: String(r['Product / Service'] || ''),
+            market: String(r['Relevant Market'] || ''),
+            share: String(r['Market Share %'] || ''),
+            share_date: String(r['Data Date'] || ''),
+            competitor: String(r['Closest Competitor'] || ''),
+            comp_share: String(r['Competitor Share'] || ''),
+            reason: String(r['Reason for Dominance'] || ''),
+            barriers: String(r['Entry Barriers'] || ''),
+            advantage: String(r['Competitive Advantage'] || ''),
+            pricing: String(r['Pricing Power'] || ''),
+            sustainability: String(r['Sustainability'] || ''),
+            gov_protection: String(r['Gov Protection'] || ''),
+            disruption: String(r['Disruption Risk'] || 'Low'),
+            source: String(r['Market Share Source'] || '')
+          };
+        });
+      }
+
+      // 3. Maharatna sheet
+      if (wb.SheetNames.includes('Maharatna')) {
+        sheetToObjects(wb.Sheets['Maharatna']).forEach(r => {
+          const sym = String(r['Symbol'] || '').trim().toUpperCase();
+          if (!sym) return;
+          fresh.maharatna_meta[sym] = [
+            String(r['Status Since'] || ''),
+            String(r['Administrative Ministry'] || ''),
+            toPctVal(r['GoI Ownership %']) || 0,
+            String(r['Core Business'] || ''),
+            String(r['Strategic Importance'] || ''),
+            String(r['Major Projects'] || ''),
+            String(r['Capex Profile'] || ''),
+            String(r['Dividend History'] || ''),
+            String(r['Gov Support'] || ''),
+            String(r['Future Growth Opportunities'] || '')
+          ];
+        });
+      }
+
+      // 4. Navratna & Miniratna Unlisted CPSEs
+      ['Navratna', 'Miniratna'].forEach(sn => {
+        if (!wb.SheetNames.includes(sn)) return;
+        sheetToObjects(wb.Sheets[sn]).forEach(r => {
+          const listing = String(r['Listed / Unlisted'] || '').trim().toLowerCase();
+          if (listing === 'unlisted') {
+            fresh.unlisted_cpses.push({
+              name: String(r['Company Name'] || '').trim(),
+              ratna: sn === 'Navratna' ? 'Navratna' : String(r['Miniratna Category'] || 'Miniratna Cat I').trim(),
+              status_since: String(r['Status Since'] || ''),
+              ministry: String(r['Administrative Ministry'] || ''),
+              core_business: String(r['Core Business'] || ''),
+              notes: String(r['Key Risks & Notes'] || 'Unlisted')
+            });
+          }
+        });
+      });
+
+      // 5. Sunrise sheet (case-insensitive sheet match + flexible header lookup + Master fallback)
+      const sunSheetName = wb.SheetNames.find(n => n.trim().toLowerCase().startsWith('sunrise'));
+      if (sunSheetName) {
+        sheetToObjects(wb.Sheets[sunSheetName]).forEach(r => {
+          const sec = String(r['Sunrise Sector'] || r['Sector'] || r['Theme'] || '').trim();
+          if (!sec) return;
+          const rawLeaders = r['Verified Listed Leaders in Platform'] || r['Tracked Listed Leaders'] || r['Listed Leaders'] || r['Leaders'] || '';
+          let leaders = String(rawLeaders).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+          if (!leaders.length) {
+            leaders = fresh.master.filter(m => m.sunrise_sector && m.sunrise_sector.toLowerCase() === sec.toLowerCase()).map(m => m.symbol);
+          }
+          fresh.sunrise_sectors.push({
+            sector: sec,
+            size_2026: String(r['Current Market Size (2025-26)'] || r['Current Size (2025–26)'] || r['Current Size'] || 'N/A').trim(),
+            projected: String(r['Projected Size (2030-35)'] || r['Projected Size (2030–35)'] || r['Projected Size'] || 'N/A').trim(),
+            cagr: String(r['Est. Growth CAGR'] || r['Est. CAGR'] || r['CAGR'] || 'N/A').trim(),
+            pli: String(r['Government Policy / PLI Support'] || r['Policy / PLI Support'] || r['PLI'] || 'N/A').trim(),
+            drivers: String(r['Key Growth Drivers'] || r['Growth Drivers'] || 'N/A').trim(),
+            risks: String(r['Key Industry Risks'] || r['Key Risks'] || 'N/A').trim(),
+            leaders
+          });
+        });
+      } else {
+        // Fallback: derive Sunrise Sectors from Master sheet's 'Sunrise Sector' column if no Sunrise tab exists
+        const sunMap = {};
+        fresh.master.forEach(m => {
+          if (!m.sunrise_sector) return;
+          if (!sunMap[m.sunrise_sector]) sunMap[m.sunrise_sector] = [];
+          sunMap[m.sunrise_sector].push(m.symbol);
+        });
+        Object.entries(sunMap).forEach(([sec, leaders]) => {
+          fresh.sunrise_sectors.push({
+            sector: sec, size_2026: 'N/A', projected: 'N/A', cagr: 'N/A',
+            pli: 'N/A', drivers: 'Derived from Master sheet Sunrise Sector mapping', risks: 'N/A', leaders
+          });
+        });
+      }
+
+      // 5b. FII Stocks sheet (case-insensitive sheet match + flexible header lookup)
+      const fiiSheetName = wb.SheetNames.find(n => n.trim().toLowerCase().includes('fii'));
+      if (fiiSheetName) {
+        let fiiRankAuto = 1;
+        sheetToObjects(wb.Sheets[fiiSheetName]).forEach(r => {
+          const sym = String(r['Symbol'] || r['symbol'] || r['Ticker'] || '').trim().toUpperCase();
+          const compName = String(r['Company Name'] || r['Company'] || r['name'] || '').trim();
+          if (!sym && !compName) return;
+          if (sym === 'TOTAL') return;
+          const rankVal = toNum(r['Rank'] ?? r['S.No.'] ?? r['#']) || fiiRankAuto;
+          fiiRankAuto++;
+          const price = toNum(r['Price (₹)'] ?? r['CMP'] ?? r['Price'] ?? r['price']);
+          const fii10y = toPctVal(r['FII Hold 10Y Ago (2016 %)'] ?? r['FII 10Y Ago (%)'] ?? r['FII Hold 2016 (%)'] ?? r['fii_10y_ago']);
+          const fiiLatest = toPctVal(r['Latest FII Hold (Sep 2026 %)'] ?? r['Latest FII Hold (%)'] ?? r['FII Hold (%)'] ?? r['FII Hold'] ?? r['fii_latest']);
+          const qoqChg = toNum(r['QoQ FII Chg (pp)'] ?? r['QoQ Chg'] ?? r['qoq_chg']);
+          let chg10y = toNum(r['10Y FII Chg (pp) [Auto]'] ?? r['10Y FII Chg (pp)'] ?? r['10Y Chg'] ?? r['chg_10y']);
+          if (chg10y === null && fii10y !== null && fiiLatest !== null) {
+            chg10y = Number((fiiLatest - fii10y).toFixed(2));
+          }
+          const mcap = toNum(r['Market Cap (₹ Cr)'] ?? r['MCap (₹ Cr)'] ?? r['mcap_cr']);
+          let fiiStake = toNum(r['Est. FII Stake (₹ Cr) [Auto]'] ?? r['Est. FII Stake (₹ Cr)'] ?? r['fii_stake_cr']);
+          if (fiiStake === null && mcap !== null && fiiLatest !== null) {
+            fiiStake = Number((mcap * fiiLatest / 100).toFixed(1));
+          }
+          const pe = toNum(r['P/E Ratio'] ?? r['P/E'] ?? r['pe']);
+          let action = String(r['10Y FII Action [Auto]'] || r['10Y FII Action'] || r['FII Action'] || r['Action'] || '').trim();
+          if (!action) {
+            if (chg10y !== null) action = chg10y > 0 ? 'Net Bought (10Y)' : (chg10y < 0 ? 'Net Sold (10Y)' : 'Flat (10Y)');
+            else if (qoqChg !== null) action = qoqChg > 0 ? 'QoQ Bought' : (qoqChg < 0 ? 'QoQ Sold' : 'Flat');
+            else action = 'Tracked (Need 2016 %)';
+          }
+          fresh.fii_stocks.push({
+            rank: rankVal,
+            symbol: sym || compName.slice(0, 12).toUpperCase(),
+            name: compName || sym,
+            sector: String(r['Sector'] || r['sector'] || 'Other').trim(),
+            action,
+            price,
+            fii_10y_ago: fii10y,
+            fii_latest: fiiLatest,
+            qoq_chg: qoqChg,
+            chg_10y: chg10y,
+            mcap_cr: mcap,
+            fii_stake_cr: fiiStake,
+            pe,
+            quarter: String(r['Reporting Quarter'] || r['Quarter'] || 'Sep 2026').trim(),
+            source: String(r['Data Source'] || r['Source'] || 'Imported Excel').trim(),
+            url: String(r['Notes / Source URL'] || r['Source URL'] || r['Notes'] || '').trim()
+          });
+        });
+      }
+
+      // 6. Red Flags sheet
+      if (wb.SheetNames.includes('Red Flags')) {
+        sheetToObjects(wb.Sheets['Red Flags']).forEach(r => {
+          const sym = String(r['Symbol'] || '').trim().toUpperCase();
+          if (!sym) return;
+          fresh.red_flags.push({
+            symbol: sym,
+            name: String(r['Company Name'] || sym),
+            category: String(r['Risk Category'] || ''),
+            severity: String(r['Severity'] || 'Medium'),
+            flag: String(r['Red Flag Title'] || ''),
+            evidence: String(r['Verified Evidence & Context'] || ''),
+            source: String(r['Source'] || '')
+          });
+        });
+      }
+
+      APP_DATA = fresh;
+      recomputeSummary(file.name);
+      renderSidebar();
+      renderPage();
+      showToast(`Imported ${file.name}: ${fresh.master.length} listed, ${fresh.unlisted_cpses.length} unlisted, ${fresh.fii_stocks.length} FII stocks loaded`);
+    } catch(err) { showToast('Import error: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Helper: Score Pill
+function scorePill(s, r) {
+  if (s === null || s === undefined) return `<span class="pill pill-gray">N/A</span>`;
+  const cls = s >= 80 ? 'pill-green' : (s >= 60 ? 'pill-amber' : 'pill-red');
+  return `<span class="pill ${cls}">${s} • ${esc(r)}</span>`;
+}
+
+// Reusable Disclaimer Footer
+const disclaimerHTML = () => `
+  <div class="disclaimer-bar">
+    <strong>SEBI Educational Disclaimer:</strong> ${esc(APP_DATA.disclaimer)}
+  </div>`;
+
+// ============================================================================
+// PAGE RENDERERS
+// ============================================================================
+function renderPage() {
+  destroyCharts();
+  const root = document.getElementById('mainContent');
+  const p = state.page;
+  if (p === 'overview') renderOverview(root);
+  else if (p === 'all') renderStockTablePage(root, 'All Listed Equities (Master Database)', 'Deduplicated by ISIN • Live NSE prices as of ' + APP_DATA.summary.as_of_date, APP_DATA.master);
+  else if (p === 'monopoly') renderMonopoly(root);
+  else if (p === 'maharatna') renderMaharatna(root);
+  else if (p === 'navratna') renderNavratna(root);
+  else if (p === 'miniratna') renderMiniratna(root);
+  else if (p === 'dividend') renderDividend(root);
+  else if (p === 'orderbook') renderOrderBook(root);
+  else if (p === 'sectors') renderSectors(root);
+  else if (p === 'sunrise') renderSunrise(root);
+  else if (p === 'legacy') renderLegacy(root);
+  else if (p === 'fii') renderFiiStocks(root);
+  else if (p === 'screener') renderScreener(root);
+  else if (p === 'compare') renderCompare(root);
+  else if (p === 'heatmap') renderHeatmap(root);
+  else if (p === 'redflags') renderRedFlags(root);
+  else if (p === 'guide') renderGuide(root);
+  else if (p === 'sources') renderSources(root);
+  else if (p === 'settings') renderSettings(root);
+}
+
+// 1. OVERVIEW
+function renderOverview(root) {
+  const s = APP_DATA.summary;
+  const kpis = [
+    ['Total Entities', s.total_entities, '100 Listed + 30 Unlisted CPSEs', 'all'],
+    ['Live NSE Quoted', s.total_live_quoted, 'Verified 29 Dec 2026', 'all'],
+    ['Profitable (Live)', s.total_profitable_verified, 'Positive TTM EPS', 'all'],
+    ['Profitable Monopolies', Object.keys(APP_DATA.monopoly_meta).length, 'Verified Moat Leaders', 'monopoly'],
+    ['Official Maharatnas', s.total_maharatna, 'Includes IRFC (Dec 2026)', 'maharatna'],
+    ['Official Navratnas', s.total_navratna, '23 Listed + 5 Unlisted', 'navratna'],
+    ['Miniratnas Tracked', s.total_miniratna_documented, 'Cat I (33) + Cat II (8)', 'miniratna'],
+    ['Combined Market Cap', '₹' + (s.total_mcap_cr/100000).toFixed(2) + 'L Cr', 'Live Quoted Universe', 'heatmap'],
+    ['Avg Dividend Yield', s.avg_div_yield + '%', 'Live NSE Universe', 'dividend'],
+    ['Median P/E Ratio', s.median_pe + 'x', 'Positive TTM P/E', 'screener'],
+    ['Debt-Free Companies', s.debt_free_count, 'Zero/Net-Cash Balance Sheet', 'screener'],
+    ['High Order Books', s.high_ob_count, '>₹20,000 Cr Confirmed OB', 'orderbook'],
+  ];
+  root.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>Executive Market Overview</h2>
+        <p>${esc(s.reporting_period)} • Live FX: 1 USD = ₹${s.usd_inr}</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="navigate('screener')">🔎 Open Stock Screener</button>
+        <button class="btn" onclick="navigate('heatmap')">🗺 Market Heatmap</button>
+      </div>
+    </div>
+    <div id="overviewDropzone" class="dropzone ${APP_DATA.master.length > 0 ? 'compact' : ''}"
+      onclick="document.getElementById('ovFileInput').click()"
+      ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <div class="dz-left">
+        <div class="dz-icon">📂</div>
+        <div>
+          <div style="font-size:${APP_DATA.master.length > 0 ? '13px' : '15px'};font-weight:800;margin-bottom:2px">
+            ${APP_DATA.master.length === 0 ? 'Drop Excel (.xlsx / .csv) file here or click to upload' : 'Drop a new Excel (.xlsx / .csv) file here or click to refresh data'}
+          </div>
+          <p style="font-size:12px;color:var(--text-muted)">
+            ${APP_DATA.master.length === 0 ? 'Upload <strong>India-Stocks.xlsx</strong> or a filled <strong>India-Stocks-Format.xlsx</strong> template to populate all KPIs, charts, tables, heatmaps & screeners.' : `Currently loaded: <strong>${APP_DATA.master.length} listed</strong> & <strong>${APP_DATA.unlisted_cpses.length} unlisted</strong> entities.`}
+          </p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" onclick="event.stopPropagation()">
+        <button class="btn btn-sm" onclick="downloadExcelFormat()">📄 Download Excel Format</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('ovFileInput').click()">📥 Upload File</button>
+        <input type="file" id="ovFileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImport(event)">
+      </div>
+    </div>
+    <div class="kpi-grid">
+      ${kpis.map(([l,v,sub,nav]) => `
+        <div class="kpi-card" onclick="navigate('${nav}')">
+          <div class="kpi-lbl">${l}</div>
+          <div class="kpi-val">${v}</div>
+          <div class="kpi-sub">${sub}</div>
+        </div>`).join('')}
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Sector-Wise Market Capitalisation (₹ Cr)</div><div class="chart-box"><canvas id="chSec"></canvas></div></div>
+      <div class="card"><div class="card-title">Top 10 Dividend Yielding Stocks (%)</div><div class="chart-box"><canvas id="chDiv"></canvas></div></div>
+      <div class="card"><div class="card-title">Top 10 Verified Order Books (₹ Cr)</div><div class="chart-box"><canvas id="chOb"></canvas></div></div>
+      <div class="card"><div class="card-title">Top 10 Fundamental Research Scores (/100)</div><div class="chart-box"><canvas id="chSc"></canvas></div></div>
+    </div>
+    ${disclaimerHTML()}`;
+
+  if (typeof Chart === 'undefined') return;
+  const txtCol = state.theme === 'dark' ? '#cbd5e1' : '#334155';
+  const gridCol = state.theme === 'dark' ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+  const baseOpt = (indexAxis='x') => ({
+    responsive: true, maintainAspectRatio: false, indexAxis,
+    plugins: { legend: { display: false } },
+    scales: { x: { ticks: { color: txtCol }, grid: { color: gridCol } }, y: { ticks: { color: txtCol }, grid: { color: gridCol } } }
+  });
+
+  // Sector MCap
+  const secMap = {};
+  APP_DATA.master.forEach(m => { if (m.mcap_cr) secMap[m.sector] = (secMap[m.sector]||0) + m.mcap_cr; });
+  const topSec = Object.entries(secMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  state.charts.push(new Chart(document.getElementById('chSec'), {
+    type: 'bar',
+    data: { labels: topSec.map(x=>x[0]), datasets: [{ data: topSec.map(x=>x[1]), backgroundColor: '#38bdf8', borderRadius: 5 }] },
+    options: baseOpt('y')
+  }));
+
+  // Top 10 Div Yield
+  const topDiv = APP_DATA.master.filter(m=>m.div_yield>0).sort((a,b)=>b.div_yield-a.div_yield).slice(0,10);
+  state.charts.push(new Chart(document.getElementById('chDiv'), {
+    type: 'bar',
+    data: { labels: topDiv.map(x=>x.symbol), datasets: [{ data: topDiv.map(x=>x.div_yield), backgroundColor: '#10b981', borderRadius: 5 }] },
+    options: baseOpt('x')
+  }));
+
+  // Top 10 Order Book
+  const topOb = APP_DATA.master.filter(m=>m.ob_cr).sort((a,b)=>b.ob_cr-a.ob_cr).slice(0,10);
+  state.charts.push(new Chart(document.getElementById('chOb'), {
+    type: 'bar',
+    data: { labels: topOb.map(x=>x.symbol), datasets: [{ data: topOb.map(x=>x.ob_cr), backgroundColor: '#f59e0b', borderRadius: 5 }] },
+    options: baseOpt('y')
+  }));
+
+  // Top 10 Score
+  const topSc = APP_DATA.master.filter(m=>m.score!==null).sort((a,b)=>b.score-a.score || (b.mcap_cr||0)-(a.mcap_cr||0)).slice(0,10);
+  state.charts.push(new Chart(document.getElementById('chSc'), {
+    type: 'bar',
+    data: { labels: topSc.map(x=>x.symbol), datasets: [{ data: topSc.map(x=>x.score), backgroundColor: '#818cf8', borderRadius: 5 }] },
+    options: baseOpt('x')
+  }));
+}
+
+// 2. ALL STOCKS (Master Interactive Table)
+function renderStockTablePage(root, title, subtitle, dataset) {
+  const sectors = [...new Set(dataset.map(x => x.sector))].sort();
+  root.innerHTML = `
+    <div class="page-header">
+      <div><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>
+      <button class="btn" onclick="exportCSV(window._curFiltered || APP_DATA.master, 'India-Stocks-Filtered.csv')">📤 Export Filtered CSV</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="tblQ" placeholder="Filter symbol or name..." oninput="updateMasterTable()">
+      <select id="tblSec" onchange="updateMasterTable()"><option value="">All Sectors</option>${sectors.map(s=>`<option>${esc(s)}</option>`).join('')}</select>
+      <select id="tblOwn" onchange="updateMasterTable()"><option value="">All Ownership</option><option>Private</option><option>Government</option></select>
+      <select id="tblTier" onchange="updateMasterTable()"><option value="">All Cap Tiers</option><option>Large-Cap</option><option>Mid-Cap</option><option>Small-Cap</option></select>
+      <select id="tblLive" onchange="updateMasterTable()"><option value="all">All Listed (${dataset.length})</option><option value="live">Live Quoted Only (${dataset.filter(x=>x.price).length})</option></select>
+    </div>
+    <div class="table-wrap" id="masterTableWrap"></div>
+    <div id="masterPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div>
+    ${disclaimerHTML()}`;
+  window._baseDataset = dataset;
+  updateMasterTable();
+}
+
+function sortMaster(col) {
+  if (state.tableSort.col === col) state.tableSort.dir *= -1;
+  else { state.tableSort.col = col; state.tableSort.dir = -1; }
+  updateMasterTable();
+}
+
+function updateMasterTable() {
+  const q = (document.getElementById('tblQ')?.value || '').trim().toLowerCase();
+  const sec = document.getElementById('tblSec')?.value || '';
+  const own = document.getElementById('tblOwn')?.value || '';
+  const tier = document.getElementById('tblTier')?.value || '';
+  const live = document.getElementById('tblLive')?.value || 'all';
+
+  let rows = (window._baseDataset || APP_DATA.master).filter(r => {
+    if (q && !r.symbol.toLowerCase().includes(q) && !r.name.toLowerCase().includes(q)) return false;
+    if (sec && r.sector !== sec) return false;
+    if (own && r.ownership !== own) return false;
+    if (tier && r.mcap_tier !== tier) return false;
+    if (live === 'live' && r.price === null) return false;
+    return true;
+  });
+
+  const { col, dir } = state.tableSort;
+  rows.sort((a, b) => {
+    const va = a[col], vb = b[col];
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
+    if (typeof va === 'string') return va.localeCompare(vb) * dir;
+    return (va - vb) * dir;
+  });
+  window._curFiltered = rows;
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / state.tablePageSize));
+  state.tablePage = Math.min(state.tablePage, totalPages);
+  const slice = rows.slice((state.tablePage - 1) * state.tablePageSize, state.tablePage * state.tablePageSize);
+
+  const arrow = (c) => state.tableSort.col === c ? `<span class="sort-ind" style="opacity:1;color:var(--accent)">${state.tableSort.dir === -1 ? '▼' : '▲'}</span>` : '<span class="sort-ind">⇅</span>';
+  document.getElementById('masterTableWrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th onclick="sortMaster('symbol')">Symbol${arrow('symbol')}</th>
+        <th onclick="sortMaster('name')">Company${arrow('name')}</th>
+        <th onclick="sortMaster('sector')">Sector${arrow('sector')}</th>
+        <th class="num" onclick="sortMaster('price')">Price (₹)${arrow('price')}</th>
+        <th class="num" onclick="sortMaster('chg_1d')">1D %${arrow('chg_1d')}</th>
+        <th class="num" onclick="sortMaster('mcap_cr')">MCap (₹ Cr)${arrow('mcap_cr')}</th>
+        <th class="num" onclick="sortMaster('pe')">P/E${arrow('pe')}</th>
+        <th class="num" onclick="sortMaster('div_yield')">Div Yield${arrow('div_yield')}</th>
+        <th class="num adv-only" onclick="sortMaster('ob_cr')">Order Book${arrow('ob_cr')}</th>
+        <th onclick="sortMaster('score')">Score${arrow('score')}</th>
+        <th>Tags</th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody>
+        ${slice.map(r => `<tr>
+          <td><button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button></td>
+          <td>${esc(r.name)}</td>
+          <td style="color:var(--text-muted)">${esc(r.sector)}</td>
+          <td class="num"><strong>${fmtINR(r.price)}</strong></td>
+          <td class="num ${r.chg_1d>0?'pos':(r.chg_1d<0?'neg':'')}">${fmtPct(r.chg_1d,true)}</td>
+          <td class="num">${fmtNum(r.mcap_cr)}</td>
+          <td class="num">${r.pe ? r.pe.toFixed(2) : 'N/A'}</td>
+          <td class="num">${fmtPct(r.div_yield)}</td>
+          <td class="num adv-only">${r.ob_cr ? fmtNum(r.ob_cr) : 'N/A'}</td>
+          <td>${scorePill(r.score, r.score_rating)}</td>
+          <td>
+            ${r.ratna ? `<span class="pill pill-amber">${esc(r.ratna)}</span>` : ''}
+            ${r.monopoly_type ? `<span class="pill pill-blue">${esc(r.monopoly_type)}</span>` : ''}
+            ${r.has_red_flag ? `<span class="pill pill-red">🚩</span>` : ''}
+          </td>
+          <td>
+            <button class="btn btn-sm" onclick="toggleCompare('${r.symbol}')">${state.compare.includes(r.symbol)?'✓':'⚖'}</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+  document.getElementById('masterPager').innerHTML = `
+    <span style="color:var(--text-muted)">Showing ${slice.length} of ${rows.length} companies (Page ${state.tablePage} / ${totalPages})</span>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm" ${state.tablePage<=1?'disabled':''} onclick="state.tablePage--;updateMasterTable()">← Prev</button>
+      <button class="btn btn-sm" ${state.tablePage>=totalPages?'disabled':''} onclick="state.tablePage++;updateMasterTable()">Next →</button>
+    </div>`;
+}
+
+// ============================================================================
+// UNIVERSAL SMART TABLE ENGINE (Searchable + Column Sortable + Improved Layout)
+// ============================================================================
+const DT_REGISTRY = {};
+
+function renderDataTable(id, cfg) {
+  const prev = DT_REGISTRY[id];
+  const st = {
+    query: prev ? prev.query : '',
+    sortCol: prev ? prev.sortCol : (cfg.defaultSortCol || null),
+    sortDir: prev ? prev.sortDir : (cfg.defaultSortDir || -1),
+    cfg
+  };
+  DT_REGISTRY[id] = st;
+  const host = document.getElementById(id);
+  if (!host) return;
+  host.innerHTML = `
+    <div class="dt-shell">
+      <div class="dt-bar">
+        <div class="dt-search-box">
+          <span class="dt-search-ic">🔍</span>
+          <input type="text" id="${id}_q" value="${esc(st.query)}" placeholder="${esc(cfg.searchPlaceholder || 'Search table...')}" oninput="dtFilter('${id}', this.value)">
+          <button class="dt-clear-btn" id="${id}_clr" style="display:${st.query?'block':'none'}" onclick="dtFilter('${id}','')" title="Clear search">✕</button>
+        </div>
+        <div class="dt-meta">
+          <span id="${id}_cnt"></span>
+          ${cfg.extraHeaderHtml || ''}
+        </div>
+      </div>
+      <div class="table-wrap" id="${id}_wrap"></div>
+    </div>`;
+  dtPaint(id);
+}
+
+function dtFilter(id, val) {
+  const st = DT_REGISTRY[id];
+  if (!st) return;
+  st.query = val;
+  const inp = document.getElementById(id + '_q');
+  if (inp && inp.value !== val) inp.value = val;
+  const clr = document.getElementById(id + '_clr');
+  if (clr) clr.style.display = val ? 'block' : 'none';
+  dtPaint(id);
+}
+
+function dtSort(id, colKey) {
+  const st = DT_REGISTRY[id];
+  if (!st) return;
+  if (st.sortCol === colKey) st.sortDir *= -1;
+  else {
+    st.sortCol = colKey;
+    const colDef = st.cfg.columns.find(c => c.key === colKey);
+    st.sortDir = (colDef && colDef.num) ? -1 : 1;
+  }
+  dtPaint(id);
+}
+
+function dtRowClick(id, idx) {
+  const st = DT_REGISTRY[id];
+  if (!st || !st.cfg.onRowClick || !st.renderedRows) return;
+  const row = st.renderedRows[idx];
+  if (row) st.cfg.onRowClick(row);
+}
+
+function dtPaint(id) {
+  const st = DT_REGISTRY[id];
+  if (!st) return;
+  const { columns, rows, onRowClick } = st.cfg;
+  const q = st.query.trim().toLowerCase();
+
+  let filtered = rows;
+  if (q) {
+    filtered = rows.filter(r => {
+      return columns.some(c => {
+        const raw = c.searchVal ? c.searchVal(r) : (c.sortVal ? c.sortVal(r) : r[c.key]);
+        if (raw === null || raw === undefined) return false;
+        return String(raw).toLowerCase().includes(q);
+      });
+    });
+  }
+
+  if (st.sortCol) {
+    const colDef = columns.find(c => c.key === st.sortCol);
+    if (colDef) {
+      filtered = [...filtered].sort((a, b) => {
+        const va = colDef.sortVal ? colDef.sortVal(a) : a[colDef.key];
+        const vb = colDef.sortVal ? colDef.sortVal(b) : b[colDef.key];
+        const emptyA = (va === null || va === undefined || va === '' || Number.isNaN(va));
+        const emptyB = (vb === null || vb === undefined || vb === '' || Number.isNaN(vb));
+        if (emptyA && emptyB) return 0;
+        if (emptyA) return 1;
+        if (emptyB) return -1;
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * st.sortDir;
+        return String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: 'base' }) * st.sortDir;
+      });
+    }
+  }
+  st.renderedRows = filtered;
+
+  const cntEl = document.getElementById(id + '_cnt');
+  if (cntEl) cntEl.innerHTML = `<span class="pill pill-gray">Showing ${filtered.length} of ${rows.length}</span>`;
+
+  const wrap = document.getElementById(id + '_wrap');
+  if (!wrap) return;
+  const thead = columns.map(c => {
+    const sortable = c.sortable !== false;
+    const isSorted = sortable && st.sortCol === c.key;
+    const ind = sortable ? `<span class="sort-ind">${isSorted ? (st.sortDir === 1 ? '▲' : '▼') : '⇅'}</span>` : '';
+    const cls = [c.num ? 'num' : '', isSorted ? 'sorted' : '', sortable ? '' : 'no-sort', c.advOnly ? 'adv-only' : ''].filter(Boolean).join(' ');
+    return `<th class="${cls}" ${sortable ? `onclick="dtSort('${id}','${c.key}')"` : ''}>${esc(c.label)}${ind}</th>`;
+  }).join('');
+
+  const tbody = filtered.length ? filtered.map((r, rIdx) => {
+    const clickAttr = onRowClick ? `class="row-clickable" onclick="dtRowClick('${id}',${rIdx})"` : '';
+    const tds = columns.map(c => {
+      const cls = [c.num ? 'num' : '', c.cellClass || '', c.advOnly ? 'adv-only' : ''].filter(Boolean).join(' ');
+      const html = c.render ? c.render(r, rIdx) : esc(r[c.key] ?? 'N/A');
+      return `<td class="${cls}">${html}</td>`;
+    }).join('');
+    return `<tr ${clickAttr}>${tds}</tr>`;
+  }).join('') : `<tr><td colspan="${columns.length}" style="text-align:center;padding:24px;color:var(--text-muted)">No matching records found for "${esc(st.query)}"</td></tr>`;
+
+  wrap.innerHTML = `<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
+}
+
+// Helper to parse leading numeric value from strings like "~78%" or "16.99%"
+function parseLeadingNum(str) {
+  if (typeof str === 'number') return str;
+  if (!str) return null;
+  const m = String(str).match(/-?\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+
+// 3. MONOPOLY
+function renderMonopoly(root) {
+  const rows = APP_DATA.master.filter(r => r.monopoly_type && r.profitable && APP_DATA.monopoly_meta[r.symbol]).map(r => ({
+    ...r, meta: APP_DATA.monopoly_meta[r.symbol]
+  }));
+  root.innerHTML = `
+    <div class="page-header">
+      <div><h2>Verified Profitable Monopolies & Dominant Franchises</h2>
+      <p>Legal/Natural Monopolies, Near Monopolies (>=70% share), Duopolies, and Market Leaders (Positive TTM EPS only)</p></div>
+    </div>
+    <div id="dt_monopoly"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_monopoly', {
+    searchPlaceholder: 'Search monopoly symbol, market, competitor...',
+    defaultSortCol: 'mcap_cr', defaultSortDir: -1,
+    rows,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'monopoly_type', label: 'Type', render: r => `<span class="pill pill-blue">${esc(r.monopoly_type)}</span>` },
+      { key: 'share', label: 'Market Share', sortVal: r => parseLeadingNum(r.meta.share), searchVal: r => r.meta.share, render: r => `<strong>${esc(r.meta.share)}</strong>` },
+      { key: 'market', label: 'Relevant Market', cellClass: 'wrap-cell', sortVal: r => r.meta.market, render: r => esc(r.meta.market) },
+      { key: 'competitor', label: 'Closest Competitor', cellClass: 'wrap-cell', sortVal: r => r.meta.competitor, render: r => esc(r.meta.competitor) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'disruption', label: 'Disruption Risk', sortVal: r => r.meta.disruption, render: r => `<span class="pill ${r.meta.disruption.includes('High')?'pill-red':(r.meta.disruption.includes('Moderate')?'pill-amber':'pill-green')}">${esc(r.meta.disruption)}</span>` }
+    ]
+  });
+}
+
+// 4. MAHARATNA
+function renderMaharatna(root) {
+  const rows = APP_DATA.master.filter(r => r.ratna === 'Maharatna').map(r => ({
+    ...r, meta: APP_DATA.maharatna_meta[r.symbol] || []
+  }));
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Official Maharatna CPSEs (All 15 Verified)</h2><p>Includes IRFC (15th Maharatna, 10 Dec 2026) & HAL (14th, Oct 2024)</p></div></div>
+    <div id="dt_maharatna"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_maharatna', {
+    searchPlaceholder: 'Search Maharatna symbol, company, ministry...',
+    defaultSortCol: 'mcap_cr', defaultSortDir: -1,
+    rows,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'since', label: 'Since', sortVal: r => parseLeadingNum(r.meta[0]), searchVal: r => r.meta[0], render: r => `<span class="pill pill-amber">${esc(r.meta[0])}</span>` },
+      { key: 'ministry', label: 'Ministry', cellClass: 'wrap-cell', sortVal: r => r.meta[1], render: r => esc(r.meta[1]) },
+      { key: 'goi', label: 'GoI %', num: true, sortVal: r => r.meta[2], render: r => r.meta[2] ? r.meta[2].toFixed(2)+'%' : 'N/A' },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'div_yield', label: 'Div Yield', num: true, render: r => `<span class="pos">${fmtPct(r.div_yield)}</span>` },
+      { key: 'pat_fy26', label: 'FY26 PAT (₹ Cr)', num: true, render: r => fmtNum(r.pat_fy26) }
+    ]
+  });
+}
+
+// 5. NAVRATNA
+function renderNavratna(root) {
+  const listed = APP_DATA.master.filter(r => r.ratna === 'Navratna').map(r => ({
+    symbol: r.symbol, name: r.name, listing: 'Listed', price: r.price, mcap_cr: r.mcap_cr, ob_cr: r.ob_cr, desc: r.desc, isListed: true
+  }));
+  const unlisted = APP_DATA.unlisted_cpses.filter(u => u.ratna === 'Navratna').map(u => ({
+    symbol: 'UNLISTED', name: u.name, listing: 'Unlisted', price: null, mcap_cr: null, ob_cr: null,
+    desc: `${u.core_business} (${u.ministry}, since ${u.status_since})`, isListed: false
+  }));
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Official Active Navratna CPSEs (28 Total: 23 Listed + 5 Unlisted)</h2><p>Includes GRSE & CPCL (Jun 2026) and Numaligarh Refinery (Dec 2025); IRFC graduated to Maharatna</p></div></div>
+    <div id="dt_navratna"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_navratna', {
+    searchPlaceholder: 'Search Navratna company, symbol, ministry...',
+    defaultSortCol: 'mcap_cr', defaultSortDir: -1,
+    rows: [...listed, ...unlisted],
+    columns: [
+      { key: 'symbol', label: 'Symbol / Status', render: r => r.isListed ? `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` : `<span class="pill pill-gray">UNLISTED</span>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'listing', label: 'Listing', render: r => `<span class="pill ${r.isListed?'pill-green':'pill-amber'}">${esc(r.listing)}</span>` },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'ob_cr', label: 'Order Book (₹ Cr)', num: true, render: r => r.ob_cr ? fmtNum(r.ob_cr) : 'N/A' },
+      { key: 'desc', label: 'Core Business / Notes', cellClass: 'wrap-wide', render: r => esc(r.desc) }
+    ]
+  });
+}
+
+// 6. MINIRATNA
+function renderMiniratna(root) {
+  const listed = APP_DATA.master.filter(r => r.ratna && r.ratna.startsWith('Miniratna')).map(r => ({
+    symbol: r.symbol, name: r.name, category: r.ratna, listing: 'Listed', desc: r.desc, isListed: true
+  }));
+  const unlisted = APP_DATA.unlisted_cpses.filter(u => u.ratna && u.ratna.startsWith('Miniratna')).map(u => ({
+    symbol: 'UNLISTED', name: u.name, category: u.ratna, listing: 'Unlisted', desc: `${u.core_business} • ${u.ministry}`, isListed: false
+  }));
+  const rows = [...listed, ...unlisted];
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Miniratna CPSEs — Category I & II (${rows.length} Documented)</h2><p>All 16 Listed Cat I (incl. 2026 Coal India IPOs: BCCL, CMPDI, Mahanadi Coalfields) + Major Unlisted Cat I + All 8 Unlisted Cat II</p></div></div>
+    <div id="dt_miniratna"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_miniratna', {
+    searchPlaceholder: 'Search Miniratna company, category, ministry...',
+    defaultSortCol: 'listing', defaultSortDir: 1,
+    rows,
+    columns: [
+      { key: 'symbol', label: 'Symbol / Status', render: r => r.isListed ? `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` : `<span class="pill pill-gray">UNLISTED</span>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'category', label: 'Category', render: r => `<span class="pill ${r.category==='Miniratna Cat I'?'pill-blue':'pill-gray'}">${esc(r.category)}</span>` },
+      { key: 'listing', label: 'Listing', render: r => `<span class="pill ${r.isListed?'pill-green':'pill-amber'}">${esc(r.listing)}</span>` },
+      { key: 'desc', label: 'Core Business / Ministry', cellClass: 'wrap-wide', render: r => esc(r.desc) }
+    ]
+  });
+}
+
+// 7. DIVIDEND
+function renderDividend(root) {
+  const rows = APP_DATA.master.filter(r => r.price && r.div_yield > 0).sort((a,b)=>b.div_yield - a.div_yield).map((r,i) => {
+    const trap = r.symbol==='VEDL' ? 'High (Parent Debt)' : (r.symbol==='HINDPETRO' ? 'Moderate (Cyclical)' : 'Low');
+    return { ...r, rank: i + 1, trap, div10k: 10000*r.div_yield/100, div1l: 100000*r.div_yield/100, div10l: 1000000*r.div_yield/100 };
+  });
+  root.innerHTML = `
+    <div class="page-header"><div><h2>High Dividend Yield & Sustainable Income Ranking</h2><p>Ranked by live TTM Cash Dividend Yield with automatic ₹10K / ₹1L / ₹10L income estimates & Trap Risk flags</p></div></div>
+    <div id="dt_dividend"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_dividend', {
+    searchPlaceholder: 'Search dividend stock, symbol, trap risk...',
+    defaultSortCol: 'div_yield', defaultSortDir: -1,
+    rows,
+    columns: [
+      { key: 'rank', label: 'Rank', num: true, render: r => `<strong>#${r.rank}</strong>` },
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => esc(r.name) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'div_yield', label: 'TTM Yield', num: true, render: r => `<span class="pos">${fmtPct(r.div_yield)}</span>` },
+      { key: 'dps_est', label: 'Est DPS (₹)', num: true, render: r => fmtINR(r.dps_est) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'div10k', label: 'On ₹10,000', num: true, render: r => fmtINR(r.div10k,0) },
+      { key: 'div1l', label: 'On ₹1,00,000', num: true, render: r => fmtINR(r.div1l,0) },
+      { key: 'div10l', label: 'On ₹10,00,000', num: true, render: r => `<strong>${fmtINR(r.div10l,0)}</strong>` },
+      { key: 'trap', label: 'Trap Risk', render: r => `<span class="pill ${r.trap.startsWith('High')?'pill-red':(r.trap.startsWith('Moderate')?'pill-amber':'pill-green')}">${esc(r.trap)}</span>` }
+    ]
+  });
+}
+
+// 8. ORDER BOOK
+function renderOrderBook(root) {
+  const rows = APP_DATA.master.filter(r => r.ob_cr).sort((a,b)=>b.ob_cr - a.ob_cr).map((r,i) => ({ ...r, rank: i + 1 }));
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Confirmed Outstanding Order Books</h2><p>Official FY26 / Q2 FY27 disclosures only. Excludes speculative pipelines & unconfirmed tenders. Order book is not guaranteed revenue.</p></div></div>
+    <div id="dt_orderbook"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_orderbook', {
+    searchPlaceholder: 'Search company, symbol, sector...',
+    defaultSortCol: 'ob_cr', defaultSortDir: -1,
+    rows,
+    columns: [
+      { key: 'rank', label: 'Rank', num: true, render: r => `<strong>#${r.rank}</strong>` },
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'sector', label: 'Sector', render: r => `<span style="color:var(--text-muted)">${esc(r.sector)}</span>` },
+      { key: 'ob_basis', label: 'Basis', render: r => esc(r.ob_basis || 'Consolidated') },
+      { key: 'ob_date', label: 'Date', render: r => esc(r.ob_date || 'FY26') },
+      { key: 'ob_cr', label: 'Order Book (₹ Cr)', num: true, render: r => `<strong>${fmtNum(r.ob_cr)}</strong>` },
+      { key: 'rev_fy26', label: 'FY26 Rev (₹ Cr)', num: true, render: r => fmtNum(r.rev_fy26) },
+      { key: 'ob_to_rev', label: 'OB / Rev', num: true, render: r => r.ob_to_rev ? `<span class="pos">${r.ob_to_rev}x</span>` : 'N/A' },
+      { key: 'ob_to_mcap', label: 'OB / MCap', num: true, render: r => r.ob_to_mcap ? r.ob_to_mcap+'x' : 'N/A' }
+    ]
+  });
+}
+
+// 9. SECTORS (Table Form + Row Click opens Sector Companies Table Modal)
+function renderSectors(root) {
+  const map = {};
+  let grandMcap = 0;
+  APP_DATA.master.forEach(r => {
+    if (!map[r.sector]) map[r.sector] = { sector: r.sector, count: 0, liveCount: 0, mcap: 0, leader: null, pes: [], divs: [], companies: [] };
+    map[r.sector].count++;
+    map[r.sector].companies.push(r);
+    if (r.mcap_cr) {
+      map[r.sector].liveCount++;
+      map[r.sector].mcap += r.mcap_cr;
+      grandMcap += r.mcap_cr;
+      if (!map[r.sector].leader || r.mcap_cr > map[r.sector].leader.mcap_cr) map[r.sector].leader = r;
+    }
+    if (r.pe > 0) map[r.sector].pes.push(r.pe);
+    if (r.div_yield !== null && r.div_yield !== undefined) map[r.sector].divs.push(r.div_yield);
+  });
+  const list = Object.values(map).map(s => {
+    s.pes.sort((a,b)=>a-b);
+    s.medPe = s.pes.length ? s.pes[Math.floor(s.pes.length/2)] : null;
+    s.avgDiv = s.divs.length ? s.divs.reduce((a,b)=>a+b,0)/s.divs.length : null;
+    s.sharePct = grandMcap > 0 ? (s.mcap / grandMcap) * 100 : 0;
+    s.leaderSym = s.leader ? s.leader.symbol : '';
+    return s;
+  }).sort((a,b)=>b.mcap - a.mcap);
+
+  root.innerHTML = `
+    <div class="page-header">
+      <div><h2>NSE Sector Breakdown (${list.length} Sectors)</h2>
+      <p>Click any sector row to view all companies in that sector inside an interactive modal table</p></div>
+    </div>
+    <div id="dt_sectors"></div>${disclaimerHTML()}`;
+
+  renderDataTable('dt_sectors', {
+    searchPlaceholder: 'Search sector or market leader...',
+    defaultSortCol: 'mcap', defaultSortDir: -1,
+    rows: list,
+    onRowClick: (secObj) => openSectorModal(secObj.sector),
+    columns: [
+      { key: 'sector', label: 'NSE Sector', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.sector)}</strong>` },
+      { key: 'count', label: 'Total Cos', num: true, render: r => `<span class="pill pill-blue">${r.count}</span>` },
+      { key: 'liveCount', label: 'Live Quoted', num: true, render: r => fmtNum(r.liveCount) },
+      { key: 'mcap', label: 'Combined MCap (₹ Cr)', num: true, render: r => r.mcap ? `<strong>${fmtCr(r.mcap)}</strong>` : 'Unquoted Set' },
+      { key: 'sharePct', label: 'Universe Share %', num: true, render: r => r.mcap ? fmtPct(r.sharePct) : 'N/A' },
+      { key: 'medPe', label: 'Median P/E', num: true, render: r => r.medPe ? r.medPe.toFixed(2)+'x' : 'N/A' },
+      { key: 'avgDiv', label: 'Avg Div Yield', num: true, render: r => r.avgDiv !== null ? `<span class="pos">${fmtPct(r.avgDiv)}</span>` : 'N/A' },
+      { key: 'leaderSym', label: 'Market Leader', render: r => r.leader ? `<button class="sym-btn" onclick="event.stopPropagation(); openDetail('${r.leader.symbol}')">${esc(r.leader.symbol)}</button>` : 'N/A' },
+      { key: 'action', label: 'Drill Down', sortable: false, num: true, render: () => `<span class="pill pill-gray">View Companies →</span>` }
+    ]
+  });
+}
+
+function openSectorModal(sectorName) {
+  const cos = APP_DATA.master.filter(m => m.sector === sectorName).sort((a,b) => (b.mcap_cr||0) - (a.mcap_cr||0));
+  const totMcap = cos.reduce((acc, c) => acc + (c.mcap_cr || 0), 0);
+  const modal = document.querySelector('#detailModal .modal');
+  if (modal) modal.classList.add('modal-lg');
+  document.getElementById('detailModalBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px">
+      <div>
+        <h2 style="font-size:19px;font-weight:800">${esc(sectorName)} — Companies (${cos.length})</h2>
+        <p style="color:var(--text-muted);font-size:12px;margin-top:3px">Combined Live Market Cap: <strong>${totMcap ? fmtCr(totMcap) : 'Unquoted Set'}</strong> • Click any symbol for full Company Details</p>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div id="dt_sector_modal"></div>`;
+  document.getElementById('detailModal').classList.add('open');
+
+  renderDataTable('dt_sector_modal', {
+    searchPlaceholder: `Search within ${sectorName}...`,
+    defaultSortCol: 'mcap_cr', defaultSortDir: -1,
+    rows: cos,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'industry', label: 'Industry', cellClass: 'wrap-cell', render: r => `<span style="color:var(--text-muted)">${esc(r.industry)}</span>` },
+      { key: 'ownership', label: 'Ownership', render: r => esc(r.ownership) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'chg_1d', label: '1D %', num: true, render: r => `<span class="${r.chg_1d>0?'pos':(r.chg_1d<0?'neg':'')}">${fmtPct(r.chg_1d,true)}</span>` },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'div_yield', label: 'Div Yield', num: true, render: r => fmtPct(r.div_yield) },
+      { key: 'score', label: 'Score', num: true, render: r => scorePill(r.score, r.score_rating) }
+    ]
+  });
+}
+
+// 10. SUNRISE SECTORS (Table Form + Row Click opens Listed Leaders Modal Table)
+function setFiiFilter(f) {
+  state.fiiFilter = f;
+  renderPage();
+}
+
+function openFiiDetailModal(r) {
+  const existing = APP_DATA.master.find(m => m.symbol === r.symbol);
+  if (existing) { openCompanyModal(existing.symbol); return; }
+  const actionCls = r.action.toLowerCase().includes('bought') ? 'pill-green' : (r.action.toLowerCase().includes('sold') ? 'pill-red' : 'pill-blue');
+  const body = document.getElementById('detailModalBody');
+  body.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">${esc(r.name)}</h3>
+          <span class="pill pill-gray">${esc(r.symbol)}</span>
+          <span class="pill ${actionCls}">${esc(r.action)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${esc(r.sector)} • ${esc(r.quarter)} • Source: ${esc(r.source)}</div>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="kpi-grid" style="margin-bottom:14px">
+        <div class="kpi-card"><div class="kpi-label">Latest FII Hold</div><div class="kpi-val">${r.fii_latest !== null ? fmtPct(r.fii_latest) : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">10Y Ago FII (2016)</div><div class="kpi-val">${r.fii_10y_ago !== null ? fmtPct(r.fii_10y_ago) : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">10Y FII Chg (pp)</div><div class="kpi-val">${r.chg_10y !== null ? (r.chg_10y > 0 ? '+' : '') + r.chg_10y.toFixed(2) + ' pp' : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">QoQ FII Chg (pp)</div><div class="kpi-val">${r.qoq_chg !== null ? (r.qoq_chg > 0 ? '+' : '') + r.qoq_chg.toFixed(2) + ' pp' : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Est. FII Stake</div><div class="kpi-val">${r.fii_stake_cr !== null ? fmtCr(r.fii_stake_cr) : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Market Cap</div><div class="kpi-val">${r.mcap_cr !== null ? fmtCr(r.mcap_cr) : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Price (₹)</div><div class="kpi-val">${r.price !== null ? fmtINR(r.price) : 'N/A'}</div></div>
+        <div class="kpi-card"><div class="kpi-label">P/E Ratio</div><div class="kpi-val">${r.pe !== null ? r.pe.toFixed(1) + 'x' : 'N/A'}</div></div>
+      </div>
+      ${r.url && r.url.startsWith('http') ? `<div style="font-size:12px">Verified Reference: <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(r.url)}</a></div>` : ''}
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function renderFiiStocks(root) {
+  const allRows = APP_DATA.fii_stocks || [];
+  const boughtCount = allRows.filter(r => r.action.toLowerCase().includes('bought')).length;
+  const soldCount = allRows.filter(r => r.action.toLowerCase().includes('sold')).length;
+  const validLatest = allRows.map(r => r.fii_latest).filter(v => v !== null && !isNaN(v));
+  const avgFii = validLatest.length ? (validLatest.reduce((a, b) => a + b, 0) / validLatest.length) : null;
+  const totalStake = allRows.reduce((s, r) => s + (r.fii_stake_cr || 0), 0);
+
+  const flt = state.fiiFilter || 'all';
+  const rows = allRows.filter(r => {
+    if (flt === 'bought') return r.action.toLowerCase().includes('bought');
+    if (flt === 'sold') return r.action.toLowerCase().includes('sold');
+    if (flt === 'high20') return r.fii_latest !== null && r.fii_latest >= 20;
+    return true;
+  });
+
+  const pillBtn = (id, label) => `<button class="btn btn-sm ${flt === id ? 'btn-primary' : ''}" onclick="setFiiFilter('${id}')">${label}</button>`;
+
+  root.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>FII Stocks — Top 300 FII Bought &amp; Sold Tracker (10-Year Horizon)</h2>
+        <p>Track Foreign Institutional Investor (FII/FPI) shareholding shifts, 10-year buying/selling trends, and estimated FII stake value loaded from Excel</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${pillBtn('all', 'All (' + allRows.length + ')')}
+        ${pillBtn('bought', 'Bought (' + boughtCount + ')')}
+        ${pillBtn('sold', 'Sold (' + soldCount + ')')}
+        ${pillBtn('high20', 'FII ≥ 20%')}
+      </div>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:14px">
+      <div class="kpi-card"><div class="kpi-label">Tracked FII Stocks</div><div class="kpi-val">${fmtNum(allRows.length)}</div><div class="kpi-sub">Up to 300-row Excel tracker</div></div>
+      <div class="kpi-card"><div class="kpi-label">FII Bought (10Y / QoQ)</div><div class="kpi-val" style="color:var(--green)">${fmtNum(boughtCount)}</div><div class="kpi-sub">Net stake increases</div></div>
+      <div class="kpi-card"><div class="kpi-label">FII Sold (10Y / QoQ)</div><div class="kpi-val" style="color:var(--red)">${fmtNum(soldCount)}</div><div class="kpi-sub">Net stake reductions</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Latest FII Hold</div><div class="kpi-val">${avgFii !== null ? avgFii.toFixed(1) + '%' : 'N/A'}</div><div class="kpi-sub">Across loaded stocks</div></div>
+      <div class="kpi-card"><div class="kpi-label">Est. Total FII Stake</div><div class="kpi-val">${totalStake > 0 ? fmtCr(totalStake) : 'N/A'}</div><div class="kpi-sub">MCap × Latest FII %</div></div>
+    </div>
+    <div id="dt_fii"></div>
+    ${disclaimerHTML()}`;
+
+  renderDataTable('dt_fii', {
+    searchPlaceholder: 'Search symbol, company, sector, FII action, or source...',
+    defaultSortCol: 'fii_latest', defaultSortDir: -1,
+    rows,
+    onRowClick: (r) => openFiiDetailModal(r),
+    columns: [
+      { key: 'rank', label: '#', num: true, render: r => fmtNum(r.rank) },
+      { key: 'symbol', label: 'Symbol', render: r => `<strong>${esc(r.symbol)}</strong>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => esc(r.name) },
+      { key: 'sector', label: 'Sector', cellClass: 'wrap-cell', render: r => `<span class="pill pill-gray">${esc(r.sector)}</span>` },
+      { key: 'action', label: 'FII Action', render: r => {
+          const al = r.action.toLowerCase();
+          const cls = al.includes('bought') ? 'pill-green' : (al.includes('sold') ? 'pill-red' : 'pill-blue');
+          return `<span class="pill ${cls}">${esc(r.action)}</span>`;
+        }
+      },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => r.price !== null ? fmtINR(r.price) : '—' },
+      { key: 'fii_10y_ago', label: '10Y Ago %', num: true, render: r => r.fii_10y_ago !== null ? r.fii_10y_ago.toFixed(2) + '%' : '—' },
+      { key: 'fii_latest', label: 'Latest FII %', num: true, render: r => r.fii_latest !== null ? `<strong>${r.fii_latest.toFixed(2)}%</strong>` : '—' },
+      { key: 'qoq_chg', label: 'QoQ (pp)', num: true, render: r => r.qoq_chg !== null ? `<span style="color:${r.qoq_chg >= 0 ? 'var(--green)' : 'var(--red)'}">${r.qoq_chg > 0 ? '+' : ''}${r.qoq_chg.toFixed(2)}</span>` : '—' },
+      { key: 'chg_10y', label: '10Y Chg (pp)', num: true, render: r => r.chg_10y !== null ? `<span style="color:${r.chg_10y >= 0 ? 'var(--green)' : 'var(--red)'};font-weight:600">${r.chg_10y > 0 ? '+' : ''}${r.chg_10y.toFixed(2)}</span>` : '—' },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => r.mcap_cr !== null ? fmtNum(r.mcap_cr, 0) : '—' },
+      { key: 'fii_stake_cr', label: 'FII Stake (₹ Cr)', num: true, render: r => r.fii_stake_cr !== null ? fmtNum(r.fii_stake_cr, 1) : '—' },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe !== null ? r.pe.toFixed(1) : '—' },
+      { key: 'source', label: 'Source', cellClass: 'wrap-cell', render: r => `<span style="color:var(--text-muted);font-size:11px">${esc(r.source)}</span>` }
+    ]
+  });
+}
+
+function renderSunrise(root) {
+  const rows = APP_DATA.sunrise_sectors.map(s => ({
+    ...s,
+    leaderCount: s.leaders.length,
+    leadersText: s.leaders.join(', '),
+    cagrNum: parseLeadingNum(s.cagr)
+  }));
+  root.innerHTML = `
+    <div class="page-header"><div><h2>India Sunrise Sectors (5–15 Year Structural Growth Themes)</h2><p>Click any sunrise sector row to view its tracked listed leaders in an interactive modal table</p></div></div>
+    <div id="dt_sunrise"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_sunrise', {
+    searchPlaceholder: 'Search sunrise theme, PLI scheme, driver, or stock symbol...',
+    defaultSortCol: 'leaderCount', defaultSortDir: -1,
+    rows,
+    onRowClick: (r) => openSunriseModal(r),
+    columns: [
+      { key: 'sector', label: 'Sunrise Sector', cellClass: 'wrap-cell', searchVal: r => r.sector + ' ' + r.leadersText, render: r => `<strong>${esc(r.sector)}</strong>` },
+      { key: 'size_2026', label: 'Current Size (2025–26)', cellClass: 'wrap-cell', render: r => esc(r.size_2026) },
+      { key: 'projected', label: 'Projected Size (2030–35)', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.projected)}</strong>` },
+      { key: 'cagrNum', label: 'Est. CAGR', num: true, searchVal: r => r.cagr, render: r => `<span class="pill pill-green">${esc(r.cagr)}</span>` },
+      { key: 'pli', label: 'Policy / PLI Support', cellClass: 'wrap-cell', render: r => esc(r.pli) },
+      { key: 'drivers', label: 'Key Growth Drivers', cellClass: 'wrap-wide', render: r => esc(r.drivers) },
+      { key: 'risks', label: 'Key Industry Risks', cellClass: 'wrap-cell', render: r => `<span style="color:var(--text-muted)">${esc(r.risks)}</span>` },
+      { key: 'leaderCount', label: 'Listed Leaders', num: true, render: r => `<span class="pill pill-blue">${r.leaderCount} Leaders →</span>` }
+    ]
+  });
+}
+
+function openSunriseModal(sunriseObj) {
+  const cos = sunriseObj.leaders.map(sym => APP_DATA.master.find(m => m.symbol === sym)).filter(Boolean);
+  cos.sort((a,b) => (b.mcap_cr||0) - (a.mcap_cr||0));
+  const modal = document.querySelector('#detailModal .modal');
+  if (modal) modal.classList.add('modal-lg');
+  document.getElementById('detailModalBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="font-size:19px;font-weight:800">${esc(sunriseObj.sector)} — Tracked Listed Leaders (${cos.length})</h2>
+          <span class="pill pill-green">CAGR: ${esc(sunriseObj.cagr)}</span>
+        </div>
+        <p style="color:var(--text-muted);font-size:12px;margin-top:4px">
+          <strong>Size:</strong> ${esc(sunriseObj.size_2026)} → <strong>${esc(sunriseObj.projected)}</strong> • <strong>Policy/PLI:</strong> ${esc(sunriseObj.pli)}
+        </p>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div id="dt_sunrise_modal"></div>`;
+  document.getElementById('detailModal').classList.add('open');
+
+  renderDataTable('dt_sunrise_modal', {
+    searchPlaceholder: `Search leaders in ${sunriseObj.sector}...`,
+    defaultSortCol: 'mcap_cr', defaultSortDir: -1,
+    rows: cos,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'sector', label: 'NSE Sector', render: r => `<span style="color:var(--text-muted)">${esc(r.sector)}</span>` },
+      { key: 'ownership', label: 'Ownership', render: r => esc(r.ownership) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'chg_1d', label: '1D %', num: true, render: r => `<span class="${r.chg_1d>0?'pos':(r.chg_1d<0?'neg':'')}">${fmtPct(r.chg_1d,true)}</span>` },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'div_yield', label: 'Div Yield', num: true, render: r => fmtPct(r.div_yield) },
+      { key: 'ob_cr', label: 'Order Book', num: true, render: r => r.ob_cr ? fmtNum(r.ob_cr) : 'N/A' },
+      { key: 'score', label: 'Score', num: true, render: r => scorePill(r.score, r.score_rating) }
+    ]
+  });
+}
+
+// 11. LEGACY
+function renderLegacy(root) {
+  const rows = APP_DATA.master.filter(r => r.founding_year && r.founding_year <= 1965).sort((a,b)=>a.founding_year - b.founding_year).map((r,i) => ({
+    ...r, rank: i + 1, age: 2026 - r.founding_year
+  }));
+  root.innerHTML = `
+    <div class="page-header"><div><h2>India Legacy Institutions (Oldest Listed Companies)</h2><p>Ranked by original founding year — surviving centuries of economic cycles</p></div></div>
+    <div id="dt_legacy"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_legacy', {
+    searchPlaceholder: 'Search legacy company, symbol, founding year, sector...',
+    defaultSortCol: 'founding_year', defaultSortDir: 1,
+    rows,
+    columns: [
+      { key: 'rank', label: 'Rank', num: true, render: r => `<strong>#${r.rank}</strong>` },
+      { key: 'founding_year', label: 'Founded', num: true, render: r => `<strong>${r.founding_year}</strong>` },
+      { key: 'age', label: 'Age', num: true, render: r => `<span class="pill pill-amber">${r.age} yrs</span>` },
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'sector', label: 'Sector', render: r => esc(r.sector) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'desc', label: 'Heritage', cellClass: 'wrap-wide', render: r => `<span style="color:var(--text-muted)">${esc(r.desc)}</span>` }
+    ]
+  });
+}
+
+// 12. STOCK SCREENER (Presets + Custom Multi-Condition Builder)
+function renderScreener(root) {
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Advanced Stock Screener</h2><p>Filter by fundamentals, valuation, dividends, order books, or apply 1-click institutional presets</p></div></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Quick Institutional Presets</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <button class="btn btn-sm" onclick="applyPreset('debtfree')">Debt-Free Compounders</button>
+        <button class="btn btn-sm" onclick="applyPreset('highdiv')">High Dividend (>=4%)</button>
+        <button class="btn btn-sm" onclick="applyPreset('deepval')">Deep Value (P/E < 12)</button>
+        <button class="btn btn-sm" onclick="applyPreset('monopoly')">Verified Monopolies</button>
+        <button class="btn btn-sm" onclick="applyPreset('maharatna')">All Maharatnas</button>
+        <button class="btn btn-sm" onclick="applyPreset('orderbook')">Order Book >= ₹20k Cr</button>
+        <button class="btn btn-sm" onclick="applyPreset('nearlow')">Near 52W Low</button>
+        <button class="btn btn-sm" onclick="applyPreset('topscore')">Top Score (>=80)</button>
+        <button class="btn btn-sm" onclick="applyPreset('reset')">↺ Reset Filters</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="form-grid">
+        <div class="field"><label>Max P/E Ratio</label><input type="number" id="scMaxPe" placeholder="e.g. 25" oninput="runScreener()"></div>
+        <div class="field"><label>Min Div Yield (%)</label><input type="number" step="0.5" id="scMinDiv" placeholder="e.g. 2.5" oninput="runScreener()"></div>
+        <div class="field"><label>Min Research Score</label><input type="number" id="scMinScore" placeholder="e.g. 75" oninput="runScreener()"></div>
+        <div class="field"><label>Min Order Book (₹ Cr)</label><input type="number" id="scMinOb" placeholder="e.g. 20000" oninput="runScreener()"></div>
+        <div class="field"><label>Debt-Free Only</label><select id="scDebt" onchange="runScreener()"><option value="">Any</option><option value="yes">Yes</option></select></div>
+        <div class="field"><label>Ratna Status</label><select id="scRatna" onchange="runScreener()"><option value="">Any</option><option>Maharatna</option><option>Navratna</option><option>Miniratna Cat I</option></select></div>
+        <div class="field"><label>Monopoly Filter</label><select id="scMono" onchange="runScreener()"><option value="">Any</option><option value="any">Any Monopoly/Moat</option></select></div>
+        <div class="field"><label>Near 52W Low (<=10%)</label><select id="scLow" onchange="runScreener()"><option value="">Any</option><option value="yes">Yes</option></select></div>
+      </div>
+    </div>
+    <div id="dt_screener"></div>${disclaimerHTML()}`;
+  runScreener();
+}
+
+function applyPreset(key) {
+  ['scMaxPe','scMinDiv','scMinScore','scMinOb','scDebt','scRatna','scMono','scLow'].forEach(id => document.getElementById(id).value = '');
+  if (key === 'debtfree') { document.getElementById('scDebt').value = 'yes'; document.getElementById('scMaxPe').value = 45; document.getElementById('scMinScore').value = 75; }
+  else if (key === 'highdiv') document.getElementById('scMinDiv').value = 4;
+  else if (key === 'deepval') document.getElementById('scMaxPe').value = 12;
+  else if (key === 'monopoly') document.getElementById('scMono').value = 'any';
+  else if (key === 'maharatna') document.getElementById('scRatna').value = 'Maharatna';
+  else if (key === 'orderbook') document.getElementById('scMinOb').value = 20000;
+  else if (key === 'nearlow') document.getElementById('scLow').value = 'yes';
+  else if (key === 'topscore') document.getElementById('scMinScore').value = 80;
+  runScreener();
+}
+
+function runScreener() {
+  const maxPe = parseFloat(document.getElementById('scMaxPe')?.value);
+  const minDiv = parseFloat(document.getElementById('scMinDiv')?.value);
+  const minSc = parseFloat(document.getElementById('scMinScore')?.value);
+  const minOb = parseFloat(document.getElementById('scMinOb')?.value);
+  const debt = document.getElementById('scDebt')?.value;
+  const ratna = document.getElementById('scRatna')?.value;
+  const mono = document.getElementById('scMono')?.value;
+  const low = document.getElementById('scLow')?.value;
+
+  const hits = APP_DATA.master.filter(r => {
+    if (!isNaN(maxPe) && (!r.pe || r.pe <= 0 || r.pe > maxPe)) return false;
+    if (!isNaN(minDiv) && (r.div_yield === null || r.div_yield < minDiv)) return false;
+    if (!isNaN(minSc) && (r.score === null || r.score < minSc)) return false;
+    if (!isNaN(minOb) && (!r.ob_cr || r.ob_cr < minOb)) return false;
+    if (debt === 'yes' && r.debt_free !== true) return false;
+    if (ratna && r.ratna !== ratna) return false;
+    if (mono === 'any' && !r.monopoly_type) return false;
+    if (low === 'yes' && !r.near_52w_low) return false;
+    return true;
+  });
+  window._scrHits = hits;
+
+  renderDataTable('dt_screener', {
+    searchPlaceholder: 'Search within screener matches...',
+    defaultSortCol: 'score', defaultSortDir: -1,
+    extraHeaderHtml: `<button class="btn btn-sm" onclick="exportCSV(window._scrHits,'Screener-Results.csv')">📤 Export Matches</button>`,
+    rows: hits,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'sector', label: 'Sector', render: r => esc(r.sector) },
+      { key: 'price', label: 'Price (₹)', num: true, render: r => fmtINR(r.price) },
+      { key: 'mcap_cr', label: 'MCap (₹ Cr)', num: true, render: r => fmtNum(r.mcap_cr) },
+      { key: 'pe', label: 'P/E', num: true, render: r => r.pe ? r.pe.toFixed(2) : 'N/A' },
+      { key: 'div_yield', label: 'Div Yield', num: true, render: r => fmtPct(r.div_yield) },
+      { key: 'ob_cr', label: 'Order Book', num: true, render: r => r.ob_cr ? fmtNum(r.ob_cr) : 'N/A' },
+      { key: 'score', label: 'Score', num: true, render: r => scorePill(r.score, r.score_rating) }
+    ]
+  });
+}
+
+// 13. STOCK COMPARISON (Up to 10 stocks)
+function renderCompare(root) {
+  const items = state.compare.map(sym => APP_DATA.master.find(m => m.symbol === sym)).filter(Boolean);
+  const liveOpts = APP_DATA.master.filter(m => m.price !== null && !state.compare.includes(m.symbol));
+  root.innerHTML = `
+    <div class="page-header">
+      <div><h2>Stock Comparison Matrix (${items.length}/10 Selected)</h2><p>Side-by-side valuation, dividend, order book, and 100-point score comparison</p></div>
+      <div style="display:flex;gap:8px">
+        <select id="cmpAdd" style="padding:6px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:7px">
+          <option value="">+ Add Stock to Compare...</option>
+          ${liveOpts.map(o => `<option value="${o.symbol}">${o.symbol} — ${esc(o.name)}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="const v=document.getElementById('cmpAdd').value; if(v) toggleCompare(v);">Add</button>
+      </div>
+    </div>
+    ${items.length ? `
+    <div class="dt-shell" style="margin-bottom:16px"><div class="table-wrap"><table>
+      <thead><tr><th class="no-sort">Metric</th>${items.map(x => `<th class="num no-sort">${esc(x.symbol)} <button class="btn btn-sm" onclick="toggleCompare('${x.symbol}')" style="margin-left:4px;padding:1px 5px">✕</button></th>`).join('')}</tr></thead>
+      <tbody>
+        <tr><td><strong>Company</strong></td>${items.map(x=>`<td class="num">${esc(x.name)}</td>`).join('')}</tr>
+        <tr><td><strong>Sector</strong></td>${items.map(x=>`<td class="num">${esc(x.sector)}</td>`).join('')}</tr>
+        <tr><td><strong>Live Price (₹)</strong></td>${items.map(x=>`<td class="num"><strong>${fmtINR(x.price)}</strong></td>`).join('')}</tr>
+        <tr><td><strong>Market Cap (₹ Cr)</strong></td>${items.map(x=>`<td class="num">${fmtNum(x.mcap_cr)}</td>`).join('')}</tr>
+        <tr><td><strong>P/E Ratio</strong></td>${items.map(x=>`<td class="num">${x.pe?x.pe.toFixed(2)+'x':'N/A'}</td>`).join('')}</tr>
+        <tr><td><strong>Dividend Yield</strong></td>${items.map(x=>`<td class="num pos">${fmtPct(x.div_yield)}</td>`).join('')}</tr>
+        <tr><td><strong>Order Book (₹ Cr)</strong></td>${items.map(x=>`<td class="num">${x.ob_cr?fmtNum(x.ob_cr):'N/A'}</td>`).join('')}</tr>
+        <tr><td><strong>Debt-Free</strong></td>${items.map(x=>`<td class="num">${x.debt_free===true?'Yes':(x.debt_free===false?'No':'N/A')}</td>`).join('')}</tr>
+        <tr><td><strong>Research Score</strong></td>${items.map(x=>`<td class="num">${scorePill(x.score,x.score_rating)}</td>`).join('')}</tr>
+      </tbody>
+    </table></div></div>
+    <div class="card"><div class="card-title">Fundamental Score & Yield Visual Comparison</div><div class="chart-box"><canvas id="chCmp"></canvas></div></div>`
+    : '<div class="card"><p>Select stocks from the dropdown above to compare up to 10 companies side-by-side.</p></div>'}
+    ${disclaimerHTML()}`;
+
+  if (items.length && typeof Chart !== 'undefined') {
+    const txtCol = state.theme === 'dark' ? '#cbd5e1' : '#334155';
+    state.charts.push(new Chart(document.getElementById('chCmp'), {
+      type: 'bar',
+      data: {
+        labels: items.map(x=>x.symbol),
+        datasets: [
+          { label: 'Research Score (/100)', data: items.map(x=>x.score||0), backgroundColor: '#38bdf8', borderRadius: 5 },
+          { label: 'P/E Ratio (capped 80)', data: items.map(x=>Math.min(80, x.pe||0)), backgroundColor: '#f59e0b', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: txtCol } }, y: { ticks: { color: txtCol } } }, plugins: { legend: { labels: { color: txtCol } } } }
+    }));
+  }
+}
+
+// 14. MARKET HEATMAP (8 Switchable Metrics)
+function renderHeatmap(root) {
+  const metrics = [
+    ['mcap_cr', 'Market Cap (₹ Cr)'],
+    ['chg_1d', '1-Day Change (%)'],
+    ['div_yield', 'Dividend Yield (%)'],
+    ['score', 'Research Score (/100)'],
+    ['pe', 'P/E Ratio'],
+    ['pct_from_52w_high', '% From 52W High'],
+    ['ob_cr', 'Order Book (₹ Cr)'],
+    ['pat_fy26', 'FY26 PAT (₹ Cr)']
+  ];
+  const m = state.heatmapMetric;
+  const live = APP_DATA.master.filter(x => x.price !== null && x[m] !== null && x[m] !== undefined);
+  live.sort((a,b) => (b.mcap_cr||0) - (a.mcap_cr||0));
+
+  function tileColor(val) {
+    if (m === 'chg_1d') return val >= 1 ? '#047857' : (val > 0 ? '#10b981' : (val <= -1.5 ? '#b91c1c' : '#dc2626'));
+    if (m === 'div_yield') return val >= 4 ? '#047857' : (val >= 2 ? '#0d9488' : '#334155');
+    if (m === 'score') return val >= 80 ? '#047857' : (val >= 70 ? '#2563eb' : (val >= 60 ? '#d97706' : '#b91c1c'));
+    if (m === 'pe') return val <= 15 ? '#047857' : (val <= 30 ? '#2563eb' : (val <= 50 ? '#d97706' : '#b91c1c'));
+    if (m === 'pct_from_52w_high') return val >= -10 ? '#047857' : (val >= -25 ? '#2563eb' : '#b91c1c');
+    return '#1e3a8a';
+  }
+  function fmtVal(val) {
+    if (['mcap_cr','ob_cr','pat_fy26'].includes(m)) return '₹' + fmtNum(val,0) + ' Cr';
+    if (['chg_1d','div_yield','pct_from_52w_high'].includes(m)) return fmtPct(val, m!=='div_yield');
+    if (m === 'pe') return val.toFixed(1) + 'x';
+    return val + '/100';
+  }
+
+  root.innerHTML = `
+    <div class="page-header">
+      <div><h2>Interactive Market Heatmap</h2><p>Tile size weighted by Market Cap • Click any tile for full Company Details</p></div>
+      <select style="padding:7px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:7px" onchange="state.heatmapMetric=this.value;renderPage()">
+        ${metrics.map(([k,l]) => `<option value="${k}" ${m===k?'selected':''}>Metric: ${l}</option>`).join('')}
+      </select>
+    </div>
+    <div class="heatmap-grid">
+      ${live.map(r => {
+        const w = Math.max(125, Math.min(280, Math.sqrt((r.mcap_cr||10000)/1500) * 14));
+        return `<div class="hm-tile" style="flex-basis:${w.toFixed(0)}px;background:${tileColor(r[m])}" onclick="openDetail('${r.symbol}')">
+          <div class="hm-sym">${esc(r.symbol)}</div>
+          <div class="hm-val">${fmtVal(r[m])}</div>
+          <div class="hm-sub">${esc(r.sector)}</div>
+        </div>`;
+      }).join('')}
+    </div>${disclaimerHTML()}`;
+}
+
+// 15. RED FLAGS
+function renderRedFlags(root) {
+  const sevRank = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Red Flags & Risk Disclosures (${APP_DATA.red_flags.length})</h2><p>Verified valuation, solvency, regulatory, and DPE watchlist warnings</p></div></div>
+    <div id="dt_redflags"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_redflags', {
+    searchPlaceholder: 'Search symbol, severity, risk category, evidence...',
+    defaultSortCol: 'severity', defaultSortDir: -1,
+    rows: APP_DATA.red_flags,
+    columns: [
+      { key: 'symbol', label: 'Symbol', render: r => `<button class="sym-btn" onclick="openDetail('${r.symbol}')">${esc(r.symbol)}</button>` },
+      { key: 'name', label: 'Company', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.name)}</strong>` },
+      { key: 'category', label: 'Category', render: r => esc(r.category) },
+      { key: 'severity', label: 'Severity', sortVal: r => sevRank[r.severity] || 0, searchVal: r => r.severity, render: r => `<span class="pill ${['Critical','High'].includes(r.severity)?'pill-red':(r.severity==='Medium'?'pill-amber':'pill-blue')}">${esc(r.severity)}</span>` },
+      { key: 'flag', label: 'Red Flag', cellClass: 'wrap-cell', render: r => `<strong>${esc(r.flag)}</strong>` },
+      { key: 'evidence', label: 'Verified Evidence', cellClass: 'wrap-wide', render: r => esc(r.evidence) },
+      { key: 'source', label: 'Source', cellClass: 'wrap-cell', render: r => `<span style="color:var(--text-muted)">${esc(r.source)}</span>` }
+    ]
+  });
+}
+
+// 19. INVESTOR GUIDE
+function renderGuide(root) {
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Indian Equity Investor Guide & Methodology</h2><p>100-Point Fundamental Research Score & Long-Term Compounding Playbook</p></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">100-Point Fundamental Research Score</div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Missing financial data is NEVER treated as zero (stocks without live quotes display 'Insufficient Data').</p>
+        <ul style="padding-left:18px;font-size:13px;line-height:1.8">
+          <li><strong>Financial Strength (20 pts):</strong> Debt-free balance sheet & sovereign backing</li>
+          <li><strong>Growth Visibility (15 pts):</strong> Order Book/Revenue & Sunrise sector tailwinds</li>
+          <li><strong>Profitability (15 pts):</strong> Positive TTM EPS & FY26 Net Profit Margins</li>
+          <li><strong>Valuation Discipline (15 pts):</strong> P/E bands relative to earnings power</li>
+          <li><strong>Cash Flow (10 pts):</strong> Dividend cash conversion & debt-free payout</li>
+          <li><strong>Competitive Advantage (10 pts):</strong> Legal/Natural/Near Monopoly moat</li>
+          <li><strong>Governance (10 pts):</strong> Clean profile vs active Red Flag severity</li>
+          <li><strong>Dividend Sustainability (5 pts):</strong> Recurring cash yield without trap risk</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Rating Bands & Monopoly Thresholds</div>
+        <ul style="padding-left:18px;font-size:13px;line-height:1.8">
+          <li><span class="pill pill-green">90–100 Exceptional</span> | <span class="pill pill-green">80–89 Strong</span></li>
+          <li><span class="pill pill-blue">70–79 Good</span> | <span class="pill pill-amber">60–69 Moderate</span></li>
+          <li><span class="pill pill-red">40–59 Weak</span> | <span class="pill pill-red">&lt;40 Very Weak</span></li>
+          <li><strong>Legal / Natural Monopoly:</strong> Statutory exclusivity or regulated physical grid</li>
+          <li><strong>Near Monopoly:</strong> Verified >=70% domestic market share</li>
+          <li><strong>Duopoly:</strong> Top 2 players control >=75% of market</li>
+          <li><strong>Market Dominance:</strong> Clear #1 leader with >=40% share & pricing power</li>
+        </ul>
+      </div>
+    </div>${disclaimerHTML()}`;
+}
+
+// 20. DATA SOURCES & COVERAGE REPORT
+function renderSources(root) {
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Data Sources & Honest Data Coverage Report</h2><p>Full transparency on verified counts, official filings, and non-fabrication policy</p></div></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title">Data Coverage Summary (As of ${APP_DATA.summary.as_of_date})</div>
+      <ul style="padding-left:18px;font-size:13px;line-height:1.8">
+        <li><strong>Total Verified Entities:</strong> ${APP_DATA.summary.total_entities} (${APP_DATA.summary.total_listed} Listed NSE/BSE + ${APP_DATA.summary.total_unlisted_cpse} Unlisted CPSEs)</li>
+        <li><strong>Live NSE Quotes Verified:</strong> ${APP_DATA.summary.total_live_quoted} blue-chip, PSU, monopoly, and dividend leaders (~₹169.31 Lakh Cr combined MCap)</li>
+        <li><strong>PSU Ratnas:</strong> 100% coverage of all 15 Official Maharatnas (incl. IRFC Dec 2026) and all 28 Active Navratnas (23 Listed + 5 Unlisted); 41 Miniratnas documented (all 16 Listed Cat I + 17 Major Unlisted Cat I + all 8 Unlisted Cat II)</li>
+        <li><strong>Strict Non-Fabrication Policy:</strong> Rather than padding Dividend/Order Book/Sector tabs to 100/50 rows with unverified estimates, every single figure in both <code>India-Stocks.xlsx</code> and <code>India-stocks.html</code> is verified from live feeds or official filings, with unavailable values cleanly marked <code>N/A</code>.</li>
+        <li><strong>ADR FX Note:</strong> HDFCBANK, ICICIBANK, and INFY market caps converted from live USD ADR quotes at 1 USD = ₹${APP_DATA.summary.usd_inr}.</li>
+      </ul>
+    </div>
+    <div id="dt_sources"></div>${disclaimerHTML()}`;
+  renderDataTable('dt_sources', {
+    searchPlaceholder: 'Search data sources...',
+    defaultSortCol: 'source', defaultSortDir: 1,
+    rows: [
+      { source: 'NSE India & Google Finance', scope: 'Live prices, 52W High/Low, Market Cap, P/E, EPS, Dividend Yield (29 Dec 2026)', url: 'https://www.nseindia.com', label: 'nseindia.com ↗' },
+      { source: 'Department of Public Enterprises (DPE)', scope: 'Official Maharatna, Navratna & Miniratna CPSE classifications', url: 'https://www.dpe.gov.in', label: 'dpe.gov.in ↗' },
+      { source: 'Press Information Bureau (PIB)', scope: '2025–2026 Ratna upgrades (IRFC Dec 2026, GRSE/CPCL Jun 2026, NRL Dec 2025)', url: 'https://www.pib.gov.in', label: 'pib.gov.in ↗' },
+      { source: 'BSE India & Screener.in', scope: 'ISINs, founding heritage, FY26 consolidated financials & Q2 FY27 order books', url: 'https://www.bseindia.com', label: 'bseindia.com ↗' }
+    ],
+    columns: [
+      { key: 'source', label: 'Source', render: r => `<strong>${esc(r.source)}</strong>` },
+      { key: 'scope', label: 'Scope', cellClass: 'wrap-wide', render: r => esc(r.scope) },
+      { key: 'label', label: 'Link', sortable: false, render: r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>` }
+    ]
+  });
+}
+
+// 21. SETTINGS
+function renderSettings(root) {
+  root.innerHTML = `
+    <div class="page-header"><div><h2>Platform Settings</h2><p>Customise theme, interface density, and local browser data</p></div></div>
+    <div class="card" style="max-width:560px">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div><strong>Colour Theme</strong><div style="font-size:12px;color:var(--text-muted)">Dark mode default for extended research</div></div>
+        <button class="btn" onclick="toggleTheme()">Switch to ${state.theme==='dark'?'Light':'Dark'}</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div><strong>Interface Complexity</strong><div style="font-size:12px;color:var(--text-muted)">Simple hides advanced columns; Advanced shows full institutional metrics</div></div>
+        <button class="btn" onclick="toggleMode()">Current: ${state.mode}</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
+        <div><strong>Reset Watchlist & Portfolio</strong><div style="font-size:12px;color:var(--text-muted)">Restores default sample watchlist and portfolio</div></div>
+        <button class="btn" style="border-color:var(--red);color:var(--red)" onclick="resetLocal()">Reset Local Data</button>
+      </div>
+    </div>${disclaimerHTML()}`;
+}
+function resetLocal() {
+  try { localStorage.clear(); } catch(e) {}
+  APP_DATA = createEmptyData();
+  state.watchlist = [];
+  state.compare = [];
+  state.portfolio = [];
+  const badge = document.getElementById('asOfBadge');
+  if (badge) { badge.textContent = 'No Data Loaded'; badge.className = 'pill pill-gray'; }
+  renderSidebar(); renderPage(); showToast('Cleared all loaded data, watchlist, and portfolio');
+}
+
+// Init
+applyThemeAndMode();
+renderSidebar();
+renderPage();
+</script>
+</body>
+</html>
