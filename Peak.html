@@ -71,15 +71,92 @@
     .sort-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       cursor: pointer;
       user-select: none;
+      max-width: 100%;
     }
     .sort-btn:hover {
       color: #4f46e5;
     }
     html.dark .sort-btn:hover {
       color: #818cf8;
+    }
+    .sort-pct-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      cursor: pointer;
+      user-select: none;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-size: 9px;
+      line-height: 1.3;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background-color: rgba(148, 163, 184, 0.08);
+    }
+    .sort-pct-btn:hover {
+      color: #4f46e5;
+      border-color: rgba(79, 70, 229, 0.5);
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+    html.dark .sort-pct-btn:hover {
+      color: #818cf8;
+      border-color: rgba(129, 140, 248, 0.5);
+      background-color: rgba(129, 140, 248, 0.14);
+    }
+    /* Compact resizable table layout */
+    table.compact-table {
+      table-layout: fixed;
+    }
+    table.compact-table th,
+    table.compact-table td {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    table.compact-table th {
+      position: relative;
+    }
+    /* Column width resize handle */
+    .col-resize-handle {
+      position: absolute;
+      top: 0;
+      right: -2px;
+      width: 7px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 20;
+      touch-action: none;
+      user-select: none;
+    }
+    .col-resize-handle::after {
+      content: "";
+      position: absolute;
+      top: 18%;
+      bottom: 18%;
+      right: 3px;
+      width: 2px;
+      border-radius: 9999px;
+      background-color: transparent;
+      transition: background-color 0.15s ease;
+    }
+    th:hover .col-resize-handle::after {
+      background-color: rgba(148, 163, 184, 0.45);
+    }
+    .col-resize-handle:hover::after,
+    .col-resize-handle.resizing::after {
+      background-color: #4f46e5;
+      top: 0;
+      bottom: 0;
+    }
+    html.dark .col-resize-handle:hover::after,
+    html.dark .col-resize-handle.resizing::after {
+      background-color: #818cf8;
+    }
+    body.col-resizing,
+    body.col-resizing * {
+      cursor: col-resize !important;
+      user-select: none !important;
     }
     /* Draggable table column headers */
     th.col-draggable {
@@ -312,9 +389,9 @@
             <button id="viewCompactBtn" type="button" class="rounded-md px-2.5 py-1 font-medium transition bg-indigo-600 text-white">Visual</button>
             <button id="viewAllColsBtn" type="button" class="rounded-md px-2.5 py-1 font-medium transition text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100">All Columns</button>
           </div>
-          <button id="resetColOrderBtn" type="button" title="Reset column order to default" class="hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-indigo-300">
+          <button id="resetColOrderBtn" type="button" title="Reset column order and widths to default" class="hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-indigo-300">
             <i data-lucide="rotate-ccw" class="h-3 w-3"></i>
-            <span class="hidden sm:inline">Reset Order</span>
+            <span class="hidden sm:inline">Reset Layout</span>
           </button>
         </div>
       </div>
@@ -378,8 +455,9 @@
 
       <!-- Stocks Table Container -->
       <div id="tableContainer" class="table-scroll overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-          <thead id="tableHead" class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/70 dark:text-slate-400"></thead>
+        <table id="stocksTable" class="compact-table min-w-full divide-y divide-slate-200 text-left text-[11px] dark:divide-slate-800">
+          <colgroup id="tableColgroup"></colgroup>
+          <thead id="tableHead" class="bg-slate-50/90 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-950/70 dark:text-slate-400"></thead>
           <tbody id="tableBody" class="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900"></tbody>
         </table>
       </div>
@@ -433,6 +511,22 @@
       <div class="table-scroll flex-1 space-y-5 overflow-y-auto p-5">
         <!-- 5 Mini KPIs -->
         <div id="modalKpiGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"></div>
+
+        <!-- Inline Price Range Chart (same markers as table row chart, expanded) -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Price Range &amp; Target Chart</h3>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-indigo-600 dark:bg-indigo-400"></span> Current</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rotate-45 bg-emerald-500 inline-block"></span> Avg Target</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2.5 w-0.5 bg-orange-500 inline-block"></span> 52W High</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2.5 w-0.5 bg-green-500 inline-block"></span> 52W Low</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rotate-45 bg-purple-500 inline-block"></span> Peak Target</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-3.5 rounded bg-slate-300 dark:bg-slate-600 inline-block"></span> Low–High Target</span>
+            </div>
+          </div>
+          <div id="modalPriceRangeChart" class="w-full"></div>
+        </div>
 
         <!-- 2 Interactive Chart.js Charts for this Row -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
@@ -490,7 +584,9 @@
       theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
       activeModalStock: null,
       compactColOrder: [],
-      allColOrder: []
+      allColOrder: [],
+      compactColWidths: {},
+      allColWidths: {}
     };
 
     const DEFAULT_COMPACT_COL_ORDER = [
@@ -542,7 +638,72 @@
       } catch (e) {}
     }
 
+    const DEFAULT_COMPACT_COL_WIDTHS = {
+      __index: 32,
+      stock: 168,
+      currentPrice: 74,
+      avgTarget: 82,
+      avgUpsidePct: 62,
+      peakPriceTarget: 80,
+      peakTargetGainAmt: 76,
+      peakTargetGainPct: 68,
+      high52w: 78,
+      low52w: 88,
+      priceChart: 146,
+      analystChart: 120,
+      rating: 78,
+      orderBook: 88,
+      details: 58
+    };
+
+    function loadSavedColWidths(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+        const clean = {};
+        Object.entries(parsed).forEach(([k, v]) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 28 && n <= 1200) {
+            clean[k] = Math.round(n);
+          }
+        });
+        return clean;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveColWidths(storageKey, widths) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(widths));
+      } catch (e) {}
+    }
+
+    function getDefaultAllColWidth(colKey) {
+      if (colKey === "__index") return 32;
+      if (colKey === "__priceChart") return 146;
+      if (colKey === "__analystChart") return 120;
+      if (/notes/i.test(colKey)) return 190;
+      if (/url/i.test(colKey)) return 88;
+      if (/stock\s*name|company/i.test(colKey)) return 165;
+      if (/symbol|ticker/i.test(colKey)) return 76;
+      if (/date/i.test(colKey)) return 84;
+      if (/order\s*book/i.test(colKey)) return 96;
+      return 86;
+    }
+
+    function getColWidth(colId) {
+      if (state.viewMode === "compact") {
+        return state.compactColWidths[colId] ?? DEFAULT_COMPACT_COL_WIDTHS[colId] ?? 86;
+      }
+      return state.allColWidths[colId] ?? getDefaultAllColWidth(colId);
+    }
+
     state.compactColOrder = loadSavedCompactColOrder();
+    state.compactColWidths = loadSavedColWidths("equity_visualizer_compact_col_widths");
+    state.allColWidths = loadSavedColWidths("equity_visualizer_all_col_widths");
 
     function getChartTheme() {
       const isDark = state.theme === "dark";
@@ -959,7 +1120,7 @@
     }
 
     // Inline SVG Row Chart 1: Price vs. Target Range & 52W High
-    function buildPriceRangeSvg(s) {
+    function buildPriceRangeSvg(s, large = false) {
       const points = [s.currentPrice, s.avgTarget, s.high52w, s.low52w, s.lowTarget, s.highTarget, s.peakPriceTarget].filter(v => v !== null && Number.isFinite(v));
       if (points.length < 2) {
         return `<span class="text-[11px] text-slate-400">Insufficient price data</span>`;
@@ -971,9 +1132,10 @@
       const hi = maxV + pad;
       const span = hi - lo || 1;
 
-      const W = 176;
-      const H = 36;
-      const padX = 8;
+      const W = large ? 680 : 132;
+      const H = large ? 62 : 30;
+      const padX = large ? 24 : 6;
+      const cy = large ? 26 : 13;
       const trackW = W - padX * 2;
       const xPos = (v) => padX + ((v - lo) / span) * trackW;
 
@@ -994,52 +1156,70 @@
       const markerStroke = isDark ? "#0f172a" : "#ffffff";
       const curFill = isDark ? "#818cf8" : "#4f46e5";
 
-      let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="overflow-visible block">`;
+      const svgClass = large ? "w-full h-auto block overflow-visible" : "overflow-visible block";
+      const svgSize = large ? `viewBox="0 0 ${W} ${H}"` : `width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"`;
+      const trackWStroke = large ? 6 : 3.5;
+      const bandH = large ? 14 : 8;
+      const connH = large ? 6 : 4;
+      const barTop = large ? 10 : 4;
+      const barBot = large ? 42 : 21;
+      const barStroke = large ? 3 : 2;
+      const dSize = large ? 8 : 4;
+      const dHalfY = large ? 10 : 6;
+      const dotR = large ? 6.5 : 3.8;
+      const labelY = large ? 56 : 28.5;
+      const fontSize = large ? 11 : 8;
+
+      let svg = `<svg ${svgSize} class="${svgClass}">`;
       // Base track
-      svg += `<line x1="${padX}" y1="18" x2="${W - padX}" y2="18" stroke="${trackStroke}" stroke-width="4" stroke-linecap="round"/>`;
+      svg += `<line x1="${padX}" y1="${cy}" x2="${W - padX}" y2="${cy}" stroke="${trackStroke}" stroke-width="${trackWStroke}" stroke-linecap="round"/>`;
 
       // Analyst Low-High target range band
       if (lowTX !== null && highTX !== null && highTX > lowTX) {
-        svg += `<rect x="${lowTX.toFixed(1)}" y="13" width="${(highTX - lowTX).toFixed(1)}" height="10" rx="4" fill="${rangeFill}" fill-opacity="0.7"/>`;
+        svg += `<rect x="${lowTX.toFixed(1)}" y="${(cy - bandH / 2).toFixed(1)}" width="${(highTX - lowTX).toFixed(1)}" height="${bandH}" rx="${large ? 5 : 3}" fill="${rangeFill}" fill-opacity="0.7"/>`;
       }
 
       // Connector from current to avg target
       if (curX !== null && tgtX !== null) {
         const x1 = Math.min(curX, tgtX);
-        const w = Math.max(2, Math.abs(tgtX - curX));
-        svg += `<rect x="${x1.toFixed(1)}" y="16" width="${w.toFixed(1)}" height="4" rx="2" fill="${targetColor}" fill-opacity="0.85"/>`;
+        const w = Math.max(large ? 3 : 2, Math.abs(tgtX - curX));
+        svg += `<rect x="${x1.toFixed(1)}" y="${(cy - connH / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${connH}" rx="${large ? 3 : 2}" fill="${targetColor}" fill-opacity="0.85"/>`;
       }
 
       // 52W High orange bar
       if (h52X !== null) {
-        svg += `<line x1="${h52X.toFixed(1)}" y1="7" x2="${h52X.toFixed(1)}" y2="29" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>`;
+        svg += `<line x1="${h52X.toFixed(1)}" y1="${barTop}" x2="${h52X.toFixed(1)}" y2="${barBot}" stroke="#f97316" stroke-width="${barStroke}" stroke-linecap="round"/>`;
       }
 
       // 52W Low green bar
       if (l52X !== null) {
-        svg += `<line x1="${l52X.toFixed(1)}" y1="7" x2="${l52X.toFixed(1)}" y2="29" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>`;
+        svg += `<line x1="${l52X.toFixed(1)}" y1="${barTop}" x2="${l52X.toFixed(1)}" y2="${barBot}" stroke="#22c55e" stroke-width="${barStroke}" stroke-linecap="round"/>`;
       }
 
       // Peak Price Target purple diamond
       if (peakX !== null) {
         const px = peakX.toFixed(1);
-        svg += `<polygon points="${px},11 ${(peakX + 5).toFixed(1)},18 ${px},25 ${(peakX - 5).toFixed(1)},18" fill="#a855f7" stroke="${markerStroke}" stroke-width="1.2"/>`;
+        svg += `<polygon points="${px},${cy - dHalfY} ${(peakX + dSize).toFixed(1)},${cy} ${px},${cy + dHalfY} ${(peakX - dSize).toFixed(1)},${cy}" fill="#a855f7" stroke="${markerStroke}" stroke-width="${large ? 1.5 : 1}"/>`;
       }
 
       // Avg Target diamond
       if (tgtX !== null) {
         const tx = tgtX.toFixed(1);
-        svg += `<polygon points="${tx},11 ${(tgtX + 5).toFixed(1)},18 ${tx},25 ${(tgtX - 5).toFixed(1)},18" fill="${targetColor}" stroke="${markerStroke}" stroke-width="1.2"/>`;
+        svg += `<polygon points="${tx},${cy - dHalfY} ${(tgtX + dSize).toFixed(1)},${cy} ${tx},${cy + dHalfY} ${(tgtX - dSize).toFixed(1)},${cy}" fill="${targetColor}" stroke="${markerStroke}" stroke-width="${large ? 1.5 : 1}"/>`;
       }
 
       // Current Price dot
       if (curX !== null) {
-        svg += `<circle cx="${curX.toFixed(1)}" cy="18" r="4.5" fill="${curFill}" stroke="${markerStroke}" stroke-width="1.5"/>`;
+        svg += `<circle cx="${curX.toFixed(1)}" cy="${cy}" r="${dotR}" fill="${curFill}" stroke="${markerStroke}" stroke-width="${large ? 2 : 1.3}"/>`;
       }
 
       // Min/Max subtle labels
-      svg += `<text x="${padX}" y="34" font-size="8.5" fill="#94a3b8">${escapeHtml(fmtCurrency(minV))}</text>`;
-      svg += `<text x="${W - padX}" y="34" font-size="8.5" fill="#94a3b8" text-anchor="end">${escapeHtml(fmtCurrency(maxV))}</text>`;
+      svg += `<text x="${padX}" y="${labelY}" font-size="${fontSize}" fill="#94a3b8">${escapeHtml(fmtCurrency(minV))}</text>`;
+      if (large && s.currentPrice !== null) {
+        const midLabel = `CMP ${fmtCurrency(s.currentPrice)}${s.avgTarget !== null ? `  •  Avg Target ${fmtCurrency(s.avgTarget)} (${fmtPct(s.avgUpsidePct)})` : ""}`;
+        svg += `<text x="${W / 2}" y="${labelY}" font-size="11" fill="${isDark ? '#cbd5e1' : '#475569'}" text-anchor="middle" font-weight="600">${escapeHtml(midLabel)}</text>`;
+      }
+      svg += `<text x="${W - padX}" y="${labelY}" font-size="${fontSize}" fill="#94a3b8" text-anchor="end">${escapeHtml(fmtCurrency(maxV))}</text>`;
       svg += `</svg>`;
 
       const tip = [
@@ -1058,7 +1238,8 @@
           : null
       ].filter(Boolean).join("<br/>");
 
-      return `<div class="svg-tip-trigger inline-block cursor-pointer" data-tip="${escapeHtml(tip)}">${svg}</div>`;
+      const wrapClass = large ? "svg-tip-trigger block w-full cursor-pointer" : "svg-tip-trigger inline-block cursor-pointer";
+      return `<div class="${wrapClass}" data-tip="${escapeHtml(tip)}">${svg}</div>`;
     }
 
     // Inline SVG Row Chart 2: 5-Tier Analyst Consensus Stacked Bar
@@ -1067,8 +1248,8 @@
       if (!total) {
         return `<span class="text-[11px] text-slate-400">No analyst data</span>`;
       }
-      const W = 148;
-      const H = 10;
+      const W = 108;
+      const H = 8;
       const segs = [
         { val: s.strongBuy, color: "#059669", label: "Strong Buy" },
         { val: s.buy, color: "#34d399", label: "Buy" },
@@ -1096,12 +1277,12 @@
       ].join("<br/>");
 
       return `
-        <div class="svg-tip-trigger inline-flex flex-col gap-1 cursor-pointer" data-tip="${escapeHtml(tip)}">
-          <div class="flex items-center justify-between text-[11px] leading-none">
+        <div class="svg-tip-trigger inline-flex flex-col gap-0.5 cursor-pointer max-w-full" data-tip="${escapeHtml(tip)}">
+          <div class="flex items-center justify-between gap-1 text-[10px] leading-none">
             <span class="font-semibold text-slate-800 dark:text-slate-100">${pctText}</span>
-            <span class="text-slate-400">${total} analysts</span>
+            <span class="text-slate-400">${total}a</span>
           </div>
-          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 block">
+          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 block max-w-full">
             ${rects}
           </svg>
         </div>
@@ -1110,19 +1291,19 @@
 
     function capBadgeHtml(cat) {
       const c = String(cat).toLowerCase();
-      if (c.includes("large")) return `<span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-500/30">Large Cap</span>`;
-      if (c.includes("mid")) return `<span class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/20 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-500/30">Mid Cap</span>`;
-      if (c.includes("small")) return `<span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30">Small Cap</span>`;
-      return `<span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(cat)}</span>`;
+      if (c.includes("large")) return `<span class="inline-flex rounded-full bg-indigo-50 px-1.5 py-0 text-[9px] font-semibold leading-4 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-500/30">Large</span>`;
+      if (c.includes("mid")) return `<span class="inline-flex rounded-full bg-violet-50 px-1.5 py-0 text-[9px] font-semibold leading-4 text-violet-700 ring-1 ring-inset ring-violet-600/20 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-500/30">Mid</span>`;
+      if (c.includes("small")) return `<span class="inline-flex rounded-full bg-amber-50 px-1.5 py-0 text-[9px] font-semibold leading-4 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30">Small</span>`;
+      return `<span class="inline-flex rounded-full bg-slate-100 px-1.5 py-0 text-[9px] font-semibold leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(cat)}</span>`;
     }
 
     function ratingBadgeHtml(rating) {
       const r = String(rating).toLowerCase();
-      if (r.includes("strong buy")) return `<span class="inline-flex rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">Strong Buy</span>`;
-      if (r.includes("buy")) return `<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">Buy</span>`;
-      if (r.includes("hold") || r.includes("neutral")) return `<span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30">${escapeHtml(rating)}</span>`;
-      if (r.includes("sell")) return `<span class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-500/30">${escapeHtml(rating)}</span>`;
-      return `<span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(rating)}</span>`;
+      if (r.includes("strong buy")) return `<span class="inline-flex rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap">Strong Buy</span>`;
+      if (r.includes("buy")) return `<span class="inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30 whitespace-nowrap">Buy</span>`;
+      if (r.includes("hold") || r.includes("neutral")) return `<span class="inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-500/30 whitespace-nowrap">${escapeHtml(rating)}</span>`;
+      if (r.includes("sell")) return `<span class="inline-flex rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-500/30 whitespace-nowrap">${escapeHtml(rating)}</span>`;
+      return `<span class="inline-flex rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 whitespace-nowrap">${escapeHtml(rating)}</span>`;
     }
 
     function upsideBadgeHtml(pct) {
@@ -1132,7 +1313,7 @@
         : pct >= 0
         ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/50 dark:text-emerald-400"
         : "bg-rose-50 text-rose-700 font-semibold dark:bg-rose-950/60 dark:text-rose-400";
-      return `<span class="inline-flex rounded-md px-1.5 py-0.5 text-[11px] ${cls}">${fmtPct(pct)}</span>`;
+      return `<span class="inline-flex rounded px-1 py-0.5 text-[10px] leading-tight ${cls}">${fmtPct(pct)}</span>`;
     }
 
     function renderTabs() {
@@ -1342,14 +1523,100 @@
       if (!btn) return;
       let isCustom = false;
       if (state.viewMode === "compact") {
-        isCustom = state.compactColOrder.length !== DEFAULT_COMPACT_COL_ORDER.length ||
+        const orderChanged = state.compactColOrder.length !== DEFAULT_COMPACT_COL_ORDER.length ||
           state.compactColOrder.some((id, idx) => id !== DEFAULT_COMPACT_COL_ORDER[idx]);
+        const widthChanged = Object.keys(state.compactColWidths).length > 0;
+        isCustom = orderChanged || widthChanged;
       } else {
         const defaultAll = ["__priceChart", "__analystChart", ...state.allHeaders];
-        isCustom = state.allColOrder.length === defaultAll.length &&
+        const orderChanged = state.allColOrder.length === defaultAll.length &&
           state.allColOrder.some((id, idx) => id !== defaultAll[idx]);
+        const widthChanged = Object.keys(state.allColWidths).length > 0;
+        isCustom = orderChanged || widthChanged;
       }
       btn.classList.toggle("hidden", !isCustom);
+    }
+
+    function applyTableColWidths(table, colgroup, colIds) {
+      let total = 0;
+      colgroup.innerHTML = colIds.map(id => {
+        const w = getColWidth(id);
+        total += w;
+        return `<col data-col-id="${escapeHtml(id)}" style="width: ${w}px;" />`;
+      }).join("");
+      table.style.width = `${total}px`;
+    }
+
+    function attachColumnResize(table, thead, colgroup, colIds) {
+      const handles = thead.querySelectorAll(".col-resize-handle");
+      handles.forEach(handle => {
+        handle.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const colId = handle.dataset.resizeCol;
+          if (!colId) return;
+          if (state.viewMode === "compact") {
+            delete state.compactColWidths[colId];
+            saveColWidths("equity_visualizer_compact_col_widths", state.compactColWidths);
+          } else {
+            delete state.allColWidths[colId];
+            saveColWidths("equity_visualizer_all_col_widths", state.allColWidths);
+          }
+          applyTableColWidths(table, colgroup, colIds);
+          updateResetColOrderBtn();
+        });
+
+        handle.addEventListener("mousedown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+
+          const colId = handle.dataset.resizeCol;
+          const th = handle.closest("th");
+          if (!colId || !th) return;
+
+          const startX = e.clientX;
+          const startWidth = th.getBoundingClientRect().width;
+          const minWidth = colId === "__index" ? 28 : 44;
+          const wasDraggable = th.getAttribute("draggable");
+          if (wasDraggable === "true") th.setAttribute("draggable", "false");
+
+          handle.classList.add("resizing");
+          document.body.classList.add("col-resizing");
+
+          const colEl = colgroup.querySelector(`col[data-col-id="${CSS.escape(colId)}"]`);
+
+          const onMouseMove = (moveEvt) => {
+            const delta = moveEvt.clientX - startX;
+            const newWidth = Math.max(minWidth, Math.round(startWidth + delta));
+            if (colEl) colEl.style.width = `${newWidth}px`;
+            if (state.viewMode === "compact") {
+              state.compactColWidths[colId] = newWidth;
+            } else {
+              state.allColWidths[colId] = newWidth;
+            }
+            const total = colIds.reduce((sum, id) => sum + getColWidth(id), 0);
+            table.style.width = `${total}px`;
+          };
+
+          const onMouseUp = () => {
+            document.removeEventListener("mousemove", onMouseMove);
+            document.removeEventListener("mouseup", onMouseUp);
+            handle.classList.remove("resizing");
+            document.body.classList.remove("col-resizing");
+            if (wasDraggable === "true") th.setAttribute("draggable", "true");
+            if (state.viewMode === "compact") {
+              saveColWidths("equity_visualizer_compact_col_widths", state.compactColWidths);
+            } else {
+              saveColWidths("equity_visualizer_all_col_widths", state.allColWidths);
+            }
+            updateResetColOrderBtn();
+          };
+
+          document.addEventListener("mousemove", onMouseMove);
+          document.addEventListener("mouseup", onMouseUp);
+        });
+      });
     }
 
     function attachColumnDragAndDrop(thead) {
@@ -1364,6 +1631,10 @@
 
       thead.querySelectorAll("th.col-draggable").forEach(th => {
         th.addEventListener("dragstart", (e) => {
+          if (document.body.classList.contains("col-resizing") || (e.target && e.target.closest && e.target.closest(".col-resize-handle"))) {
+            e.preventDefault();
+            return;
+          }
           draggedColId = th.dataset.colId;
           th.classList.add("col-dragging");
           e.dataTransfer.effectAllowed = "move";
@@ -1481,47 +1752,48 @@
       const startIdx = (state.currentPage - 1) * pageSize;
       const pageRows = filtered.slice(startIdx, startIdx + pageSize);
 
+      const tableEl = document.getElementById("stocksTable");
+      const colgroupEl = document.getElementById("tableColgroup");
       const thead = document.getElementById("tableHead");
       const tbody = document.getElementById("tableBody");
 
-      const gripSvg = `<svg class="col-drag-grip h-3 w-3 inline-block" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="4" cy="2.5" r="1"/><circle cx="8" cy="2.5" r="1"/><circle cx="4" cy="6" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="4" cy="9.5" r="1"/><circle cx="8" cy="9.5" r="1"/></svg>`;
+      const gripSvg = `<svg class="col-drag-grip h-2.5 w-2.5 inline-block" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="4" cy="2.5" r="1"/><circle cx="8" cy="2.5" r="1"/><circle cx="4" cy="6" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="4" cy="9.5" r="1"/><circle cx="8" cy="9.5" r="1"/></svg>`;
+      const resizeHandle = (colId) => `<div class="col-resize-handle" data-resize-col="${escapeHtml(colId)}" title="Drag to resize • Double-click to reset width"></div>`;
 
       const compactColumns = {
         stock: {
           label: "Stock",
           sortKey: "name",
-          thClass: "min-w-[210px]",
+          thClass: "text-left",
           alignClass: "justify-start",
           renderCell: (s) => `
-            <td class="px-3.5 py-3">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300 leading-snug">${escapeHtml(s.name)}</div>
-                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">${escapeHtml(s.symbol)}</span>
-                    ${capBadgeHtml(s.category)}
-                    ${s.sourceUrl ? `<a href="${escapeHtml(s.sourceUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-0.5 text-[10px] font-medium text-indigo-600 hover:underline dark:text-indigo-400" title="Open source page">Source ↗</a>` : ""}
-                  </div>
+            <td class="px-2 py-1.5">
+              <div class="min-w-0">
+                <div class="truncate font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300 leading-tight" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</div>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1 leading-none">
+                  <span class="rounded bg-slate-100 px-1 py-0 font-mono text-[9px] font-semibold leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-200">${escapeHtml(s.symbol)}</span>
+                  ${capBadgeHtml(s.category)}
+                  ${s.sourceUrl ? `<a href="${escapeHtml(s.sourceUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center text-[9px] font-medium text-indigo-600 hover:underline dark:text-indigo-400" title="Open source page">↗</a>` : ""}
                 </div>
               </div>
             </td>`
         },
         currentPrice: {
-          label: "Current",
+          label: "CMP",
           sortKey: "currentPrice",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
-          renderCell: (s) => `<td class="px-3.5 py-3 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">${fmtCurrency(s.currentPrice)}</td>`
+          renderCell: (s) => `<td class="px-2 py-1.5 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">${fmtCurrency(s.currentPrice)}</td>`
         },
         avgTarget: {
-          label: "Avg Target",
+          label: "Target",
           sortKey: "avgTarget",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
           renderCell: (s) => `
-            <td class="px-3.5 py-3 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+            <td class="px-2 py-1.5 text-right font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap leading-tight">
               <div>${fmtCurrency(s.avgTarget)}</div>
-              <div class="text-[10px] text-slate-400">${fmtSignedCurrency(s.avgUpsideAmt)}</div>
+              <div class="text-[9px] text-slate-400">${fmtSignedCurrency(s.avgUpsideAmt)}</div>
             </td>`
         },
         avgUpsidePct: {
@@ -1529,14 +1801,14 @@
           sortKey: "avgUpsidePct",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
-          renderCell: (s) => `<td class="px-3.5 py-3 text-right whitespace-nowrap">${upsideBadgeHtml(s.avgUpsidePct)}</td>`
+          renderCell: (s) => `<td class="px-2 py-1.5 text-right whitespace-nowrap">${upsideBadgeHtml(s.avgUpsidePct)}</td>`
         },
         peakPriceTarget: {
-          label: "Peak Target",
+          label: "Peak Tgt",
           sortKey: "peakPriceTarget",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
-          renderCell: (s) => `<td class="px-3.5 py-3 text-right font-mono font-semibold text-purple-700 dark:text-purple-300 whitespace-nowrap">${fmtCurrency(s.peakPriceTarget)}</td>`
+          renderCell: (s) => `<td class="px-2 py-1.5 text-right font-mono font-semibold text-purple-700 dark:text-purple-300 whitespace-nowrap">${fmtCurrency(s.peakPriceTarget)}</td>`
         },
         peakTargetGainAmt: {
           label: "Peak Gain",
@@ -1544,165 +1816,207 @@
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
           renderCell: (s) => `
-            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+            <td class="px-2 py-1.5 text-right whitespace-nowrap">
               ${s.peakTargetGainAmt !== null
                 ? `<span class="font-mono font-medium ${(s.peakTargetGainAmt ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtSignedCurrency(s.peakTargetGainAmt)}</span>`
                 : `<span class="text-slate-400">—</span>`}
             </td>`
         },
         peakTargetGainPct: {
-          label: "Peak Gain %",
+          label: "Peak %",
           sortKey: "peakTargetGainPct",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
-          renderCell: (s) => `<td class="px-3.5 py-3 text-right whitespace-nowrap">${upsideBadgeHtml(s.peakTargetGainPct)}</td>`
+          renderCell: (s) => `<td class="px-2 py-1.5 text-right whitespace-nowrap">${upsideBadgeHtml(s.peakTargetGainPct)}</td>`
         },
         high52w: {
-          label: "52W High",
+          label: "52W Hi",
           sortKey: "earn52wPct",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
           renderCell: (s) => `
-            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+            <td class="px-2 py-1.5 text-right whitespace-nowrap leading-tight">
               <div class="font-mono text-slate-700 dark:text-slate-300">${fmtCurrency(s.high52w)}</div>
-              <div class="text-[10px] ${(s.earn52wPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.earn52wPct)}</div>
+              <div class="text-[9px] ${(s.earn52wPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.earn52wPct)}</div>
             </td>`
         },
         low52w: {
-          label: "52W Low",
+          label: "52W Lo",
           sortKey: "low52w",
+          secondarySortKey: "above52wLowPct",
+          secondarySortLabel: "%",
+          secondarySortTitle: "Sort by 52-week low % value",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
           renderCell: (s) => s.low52w !== null
-            ? `<td class="px-3.5 py-3 text-right whitespace-nowrap">
+            ? `<td class="px-2 py-1.5 text-right whitespace-nowrap leading-tight">
                  <div class="font-mono text-slate-700 dark:text-slate-300">${fmtCurrency(s.low52w)}</div>
-                 <div class="text-[10px] ${(s.above52wLowPct ?? 0) >= 0 ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.above52wLowPct)}</div>
+                 <div class="text-[9px] ${(s.above52wLowPct ?? 0) >= 0 ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'} font-medium">${fmtPct(s.above52wLowPct)}</div>
                </td>`
-            : `<td class="px-3.5 py-3 text-right font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap">—</td>`
+            : `<td class="px-2 py-1.5 text-right font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap">—</td>`
         },
         priceChart: {
-          label: "Price & Target Chart",
+          label: "Price Chart",
           sortKey: null,
-          thClass: "min-w-[195px] whitespace-nowrap",
+          thClass: "whitespace-nowrap",
           alignClass: "justify-start",
-          renderCell: (s) => `<td class="px-3.5 py-2.5">${buildPriceRangeSvg(s)}</td>`
+          renderCell: (s) => `<td class="px-1.5 py-1">${buildPriceRangeSvg(s)}</td>`
         },
         analystChart: {
-          label: "Analyst Chart",
+          label: "Analysts",
           sortKey: "buyStrongBuyPct",
-          thClass: "min-w-[170px] whitespace-nowrap",
+          thClass: "whitespace-nowrap",
           alignClass: "justify-start",
-          renderCell: (s) => `<td class="px-3.5 py-2.5">${buildAnalystBarSvg(s)}</td>`
+          renderCell: (s) => `<td class="px-1.5 py-1">${buildAnalystBarSvg(s)}</td>`
         },
         rating: {
           label: "Rating",
           sortKey: "rating",
           thClass: "whitespace-nowrap",
           alignClass: "justify-start",
-          renderCell: (s) => `<td class="px-3.5 py-3 whitespace-nowrap">${ratingBadgeHtml(s.rating)}</td>`
+          renderCell: (s) => `<td class="px-2 py-1.5 whitespace-nowrap">${ratingBadgeHtml(s.rating)}</td>`
         },
         orderBook: {
-          label: "Order Book",
+          label: "Ord. Book",
           sortKey: "orderBookNum",
           thClass: "text-right whitespace-nowrap",
           alignClass: "justify-end",
           renderCell: (s) => `
-            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+            <td class="px-2 py-1.5 text-right whitespace-nowrap">
               ${s.orderBookNum !== null
-                ? `<span class="inline-flex rounded-md bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-600/20 dark:bg-teal-950/70 dark:text-teal-300 dark:ring-teal-500/30">${state.currency}${fmtInt(s.orderBookNum)} Cr</span>`
-                : `<span class="text-[11px] text-slate-400 dark:text-slate-500">${escapeHtml(s.orderBookRaw)}</span>`}
+                ? `<span class="inline-flex rounded bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-600/20 dark:bg-teal-950/70 dark:text-teal-300 dark:ring-teal-500/30">${state.currency}${fmtInt(s.orderBookNum)}Cr</span>`
+                : `<span class="text-[10px] text-slate-400 dark:text-slate-500">${escapeHtml(s.orderBookRaw)}</span>`}
             </td>`
         },
         details: {
-          label: "Details",
+          label: "More",
           sortKey: null,
           thClass: "text-center whitespace-nowrap",
           alignClass: "justify-center",
           renderCell: (s) => `
-            <td class="px-3.5 py-3 text-center">
-              <button type="button" class="open-modal-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300" data-stock-id="${escapeHtml(s.id)}">
+            <td class="px-1.5 py-1.5 text-center">
+              <button type="button" class="open-modal-btn inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300" data-stock-id="${escapeHtml(s.id)}">
                 Charts
               </button>
             </td>`
         }
       };
 
+      let renderedColIds = [];
+
       if (state.viewMode === "compact") {
         const activeCols = state.compactColOrder.filter(id => compactColumns[id]);
+        renderedColIds = ["__index", ...activeCols];
+        applyTableColWidths(tableEl, colgroupEl, renderedColIds);
+
         thead.innerHTML = `
           <tr>
-            <th class="px-3.5 py-3 w-10">#</th>
+            <th data-col-id="__index" class="px-1.5 py-2 text-center">#${resizeHandle("__index")}</th>
             ${activeCols.map(id => {
               const col = compactColumns[id];
               const inner = col.sortKey
-                ? `<button type="button" class="sort-btn" data-sort="${col.sortKey}">${escapeHtml(col.label)} ${sortIndicator(col.sortKey)}</button>`
-                : `<span>${escapeHtml(col.label)}</span>`;
-              return `<th draggable="true" data-col-id="${escapeHtml(id)}" title="Drag to reorder column" class="col-draggable px-3.5 py-3 ${col.thClass}"><div class="inline-flex items-center gap-1 ${col.alignClass}">${gripSvg}${inner}</div></th>`;
+                ? `<button type="button" class="sort-btn truncate" data-sort="${col.sortKey}" title="Sort by ${escapeHtml(col.label)}">${escapeHtml(col.label)} ${sortIndicator(col.sortKey)}</button>`
+                : `<span class="truncate">${escapeHtml(col.label)}</span>`;
+              const secSort = col.secondarySortKey
+                ? `<button type="button" class="sort-pct-btn shrink-0" data-sort="${col.secondarySortKey}" title="${escapeHtml(col.secondarySortTitle || "")}">${escapeHtml(col.secondarySortLabel)} ${sortIndicator(col.secondarySortKey)}</button>`
+                : "";
+              return `<th draggable="true" data-col-id="${escapeHtml(id)}" title="Drag header to reorder • Drag edge to resize" class="col-draggable px-2 py-2 ${col.thClass}"><div class="flex items-center gap-0.5 ${col.alignClass} min-w-0">${gripSvg}${inner}${secSort}</div>${resizeHandle(id)}</th>`;
             }).join("")}
           </tr>
         `;
 
         tbody.innerHTML = pageRows.map((s, i) => `
           <tr class="stock-row group cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30" data-stock-id="${escapeHtml(s.id)}">
-            <td class="px-3.5 py-3 font-mono text-[11px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
+            <td class="px-1.5 py-1.5 text-center font-mono text-[10px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
             ${activeCols.map(id => compactColumns[id].renderCell(s)).join("")}
           </tr>
         `).join("");
       } else {
-        // ALL COLUMNS VIEW: displays inline charts + every single column from the Excel file (draggable)
+        // ALL COLUMNS VIEW: compact inline charts + every single column from the Excel file (draggable & resizable)
         const allCols = state.allColOrder.length
           ? state.allColOrder
           : ["__priceChart", "__analystChart", ...state.allHeaders];
+        renderedColIds = ["__index", ...allCols];
+        applyTableColWidths(tableEl, colgroupEl, renderedColIds);
+
+        const getAllColSortKey = (colKey) => {
+          if (colKey === "__analystChart") return "buyStrongBuyPct";
+          if (/^stock\s*name$/i.test(colKey) || /^company/i.test(colKey)) return "name";
+          if (/current\s*share\s*price|current\s*price/i.test(colKey)) return "currentPrice";
+          if (/average\s*analyst\s*target|avg.*target/i.test(colKey)) return "avgTarget";
+          if (/average\s*potential\s*earning\s*\(%|upside.*%/i.test(colKey)) return "avgUpsidePct";
+          if (/52-?week\s*high\s*\(/i.test(colKey) || /^52w\s*high$/i.test(colKey)) return "high52w";
+          if (/52-?week\s*low\s*\(/i.test(colKey) || /^52w\s*low$/i.test(colKey)) return "low52w";
+          if (/potential\s*52-?week\s*earning\s*\(%/i.test(colKey)) return "earn52wPct";
+          if (/52-?week\s*low.*%/i.test(colKey)) return "above52wLowPct";
+          if (/buy\s*\+\s*strong\s*buy/i.test(colKey)) return "buyStrongBuyPct";
+          if (/consensus\s*rating/i.test(colKey)) return "rating";
+          if (/order\s*book/i.test(colKey)) return "orderBookNum";
+          if (/peak\s*price\s*target/i.test(colKey)) return "peakPriceTarget";
+          if (/peak\s*target\s*gain\s*%/i.test(colKey)) return "peakTargetGainPct";
+          if (/peak\s*target\s*gain(?!\s*%)/i.test(colKey)) return "peakTargetGainAmt";
+          return null;
+        };
+
         thead.innerHTML = `
           <tr>
-            <th class="px-3 py-3">#</th>
+            <th data-col-id="__index" class="px-1.5 py-2 text-center">#${resizeHandle("__index")}</th>
             ${allCols.map(colKey => {
               if (colKey === "__priceChart") {
-                return `<th draggable="true" data-col-id="__priceChart" title="Drag to reorder column" class="col-draggable px-3 py-3 min-w-[190px] whitespace-nowrap"><div class="inline-flex items-center gap-1">${gripSvg}<span>Price Chart</span></div></th>`;
+                return `<th draggable="true" data-col-id="__priceChart" title="Drag header to reorder • Drag edge to resize" class="col-draggable px-1.5 py-2 whitespace-nowrap"><div class="flex items-center gap-0.5 min-w-0">${gripSvg}<span class="truncate">Price Chart</span></div>${resizeHandle("__priceChart")}</th>`;
               }
               if (colKey === "__analystChart") {
-                return `<th draggable="true" data-col-id="__analystChart" title="Drag to reorder column" class="col-draggable px-3 py-3 min-w-[165px] whitespace-nowrap"><div class="inline-flex items-center gap-1">${gripSvg}<span>Analyst Chart</span></div></th>`;
+                return `<th draggable="true" data-col-id="__analystChart" title="Drag header to reorder • Drag edge to resize" class="col-draggable px-1.5 py-2 whitespace-nowrap"><div class="flex items-center gap-0.5 min-w-0">${gripSvg}<button type="button" class="sort-btn truncate" data-sort="buyStrongBuyPct">Analysts ${sortIndicator("buyStrongBuyPct")}</button></div>${resizeHandle("__analystChart")}</th>`;
               }
-              return `<th draggable="true" data-col-id="${escapeHtml(colKey)}" title="Drag to reorder column" class="col-draggable px-3 py-3 whitespace-nowrap"><div class="inline-flex items-center gap-1">${gripSvg}<span>${escapeHtml(colKey)}</span></div></th>`;
+              const sk = getAllColSortKey(colKey);
+              const labelHtml = sk
+                ? `<button type="button" class="sort-btn truncate" data-sort="${sk}" title="${escapeHtml(colKey)}">${escapeHtml(colKey)} ${sortIndicator(sk)}</button>`
+                : `<span class="truncate" title="${escapeHtml(colKey)}">${escapeHtml(colKey)}</span>`;
+              const secBtn = sk === "low52w"
+                ? `<button type="button" class="sort-pct-btn shrink-0" data-sort="above52wLowPct" title="Sort by 52-week low % value">% ${sortIndicator("above52wLowPct")}</button>`
+                : "";
+              return `<th draggable="true" data-col-id="${escapeHtml(colKey)}" title="Drag header to reorder • Drag edge to resize" class="col-draggable px-2 py-2 whitespace-nowrap"><div class="flex items-center gap-0.5 min-w-0">${gripSvg}${labelHtml}${secBtn}</div>${resizeHandle(colKey)}</th>`;
             }).join("")}
           </tr>
         `;
 
         tbody.innerHTML = pageRows.map((s, i) => `
           <tr class="stock-row cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30" data-stock-id="${escapeHtml(s.id)}">
-            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
+            <td class="px-1.5 py-1.5 text-center font-mono text-[10px] text-slate-400 dark:text-slate-500">${startIdx + i + 1}</td>
             ${allCols.map(colKey => {
-              if (colKey === "__priceChart") return `<td class="px-3 py-2">${buildPriceRangeSvg(s)}</td>`;
-              if (colKey === "__analystChart") return `<td class="px-3 py-2">${buildAnalystBarSvg(s)}</td>`;
+              if (colKey === "__priceChart") return `<td class="px-1.5 py-1">${buildPriceRangeSvg(s)}</td>`;
+              if (colKey === "__analystChart") return `<td class="px-1.5 py-1">${buildAnalystBarSvg(s)}</td>`;
               const h = colKey;
               const v = s.raw[h];
-              if (v === null || v === undefined || v === "") return `<td class="px-3 py-2.5 text-slate-300 dark:text-slate-600">—</td>`;
+              if (v === null || v === undefined || v === "") return `<td class="px-2 py-1.5 text-slate-300 dark:text-slate-600">—</td>`;
               if (/url/i.test(h) && /^https?:\/\//i.test(String(v))) {
-                return `<td class="px-3 py-2.5 whitespace-nowrap"><a href="${escapeHtml(v)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-indigo-600 hover:underline dark:text-indigo-400">Open Link ↗</a></td>`;
+                return `<td class="px-2 py-1.5 whitespace-nowrap"><a href="${escapeHtml(v)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-indigo-600 hover:underline dark:text-indigo-400">Open ↗</a></td>`;
               }
               if ((/\(%\)/.test(h) || /%\s*$/.test(h)) && typeof v === "number") {
                 const scaled = Math.abs(v) <= 5 ? v : v / 100;
-                return `<td class="px-3 py-2.5 font-mono whitespace-nowrap dark:text-slate-200">${fmtPct(scaled, !/buy\s*\+/i.test(h))}</td>`;
+                return `<td class="px-2 py-1.5 font-mono whitespace-nowrap dark:text-slate-200">${fmtPct(scaled, !/buy\s*\+/i.test(h))}</td>`;
               }
               if ((/\([₹$]\)/.test(h) || /peak\s*(price\s*target|target\s*gain)/i.test(h)) && typeof v === "number") {
-                return `<td class="px-3 py-2.5 font-mono whitespace-nowrap dark:text-slate-200">${/gain/i.test(h) ? fmtSignedCurrency(v) : fmtCurrency(v)}</td>`;
+                return `<td class="px-2 py-1.5 font-mono whitespace-nowrap dark:text-slate-200">${/gain/i.test(h) ? fmtSignedCurrency(v) : fmtCurrency(v)}</td>`;
               }
               if (/notes/i.test(h)) {
-                return `<td class="px-3 py-2.5 min-w-[260px] max-w-xs text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">${escapeHtml(v)}</td>`;
+                return `<td class="px-2 py-1.5 text-[10px] text-slate-600 dark:text-slate-400 leading-snug truncate" title="${escapeHtml(v)}">${escapeHtml(v)}</td>`;
               }
-              return `<td class="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-200">${escapeHtml(v)}</td>`;
+              return `<td class="px-2 py-1.5 whitespace-nowrap text-slate-700 dark:text-slate-200 truncate" title="${escapeHtml(v)}">${escapeHtml(v)}</td>`;
             }).join("")}
           </tr>
         `).join("");
       }
 
-      // Attach column drag-and-drop reordering
+      // Attach column drag-and-drop reordering and mouse-drag resizing
       attachColumnDragAndDrop(thead);
+      attachColumnResize(tableEl, thead, colgroupEl, renderedColIds);
       updateResetColOrderBtn();
 
-      // Attach sort listeners
-      thead.querySelectorAll(".sort-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
+      // Attach sort listeners (primary + secondary % buttons)
+      thead.querySelectorAll(".sort-btn, .sort-pct-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const key = btn.dataset.sort;
           if (state.sortKey === key) {
             state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
@@ -1887,6 +2201,9 @@
           </div>
         `;
       }).join("");
+
+      document.getElementById("modalPriceRangeChart").innerHTML = buildPriceRangeSvg(s, true);
+      attachSvgTooltips();
 
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -2074,12 +2391,16 @@
         if (state.viewMode === "compact") {
           state.compactColOrder = [...DEFAULT_COMPACT_COL_ORDER];
           saveCompactColOrder(state.compactColOrder);
+          state.compactColWidths = {};
+          saveColWidths("equity_visualizer_compact_col_widths", state.compactColWidths);
         } else {
           state.allColOrder = ["__priceChart", "__analystChart", ...state.allHeaders];
+          state.allColWidths = {};
+          saveColWidths("equity_visualizer_all_col_widths", state.allColWidths);
         }
         renderTable(getFilteredStocks());
         if (window.lucide) lucide.createIcons();
-        showToast("Column order reset to default", "info");
+        showToast("Column order and widths reset to default", "info");
       });
 
       // Filters
